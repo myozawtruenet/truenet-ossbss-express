@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrueNET OSSBSS — Reports</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #f0f3f8; margin: 0; }
+        .sidebar { width: 240px; background: #1b2537; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; }
+        .main-content { margin-left: 240px; padding: 24px 32px; }
+        .sidebar-item { padding: 12px 24px; color: #8899aa; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.2s; border-left: 3px solid transparent; text-decoration: none; }
+        .sidebar-item:hover { background: rgba(255,255,255,0.05); color: #cdd5e0; }
+        .sidebar-item.active { background: rgba(59,130,246,0.15); color: #60a5fa; border-left-color: #3b82f6; }
+        .sidebar-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .kpi-card { background: white; border-radius: 12px; padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); position: relative; overflow: hidden; }
+        .kpi-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+        .kpi-card.blue::after { background: #3b82f6; }
+        .kpi-card.green::after { background: #10b981; }
+        .kpi-card.purple::after { background: #8b5cf6; }
+        .kpi-card.teal::after { background: #14b8a6; }
+        .chart-card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        .tab-btn { padding: 7px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; border: none; cursor: pointer; transition: all .15s; }
+        .tab-btn.active { background: #3b82f6; color: white; }
+        .tab-btn:not(.active) { background: transparent; color: #475569; }
+        .tab-btn:not(.active):hover { background: #f1f5f9; }
+        .table-row:hover { background: #f8fafc; }
+        input, select { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; font-size: 14px; outline: none; }
+        input:focus, select:focus { border-color: #3b82f6; }
+        .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-green { background: #10b981; color: white; }
+        .btn-gray { background: #f1f5f9; color: #475569; }
+        .status-badge { padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; display: inline-block; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="sidebar">
+        <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <div style="color: white; font-size: 18px; font-weight: 700;"><span style="color: #3b82f6;">True</span>NET</div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">OSS/BSS Portal</div>
+        </div>
+        <div style="padding: 16px 0;">
+            <a href="./" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"/></svg>
+                Dashboard
+            </a>
+            <a href="./customers" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Customers
+            </a>
+            <a href="./billing" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                Billing
+            </a>
+            <a href="./incidents" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                NOC Tickets
+            </a>
+            <a href="./reports" class="sidebar-item active">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Reports
+            </a>
+            <a v-if="currentUser && currentUser.role === 'super_admin'" href="./admin" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Admin
+            </a>
+        </div>
+        <div style="position: absolute; bottom: 20px; left: 24px; right: 24px;">
+            <div v-if="currentUser" style="color: #cdd5e0; font-size: 12px; font-weight: 500;">{{ currentUser.name }}</div>
+            <div v-if="currentUser" style="color: #64748b; font-size: 10px; margin-top: 2px;">{{ currentUser.email }}</div>
+            <a v-if="currentUser" href="#" @click.prevent="logout" style="color: #ef4444; font-size: 11px; margin-top: 6px; display: block; text-decoration: none;">Logout</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- Header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+            <div>
+                <h1 style="font-size:22px;font-weight:700;color:#1e293b;margin:0;">Reports</h1>
+                <p style="color:#64748b;font-size:13px;margin:4px 0 0;">Revenue, customers, and billing analytics</p>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div style="display:flex;gap:4px;margin-bottom:20px;background:white;padding:4px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,0.06);width:fit-content;">
+            <button @click="activeTab='revenue'" :class="['tab-btn', activeTab==='revenue'?'active':'']">Revenue</button>
+            <button @click="activeTab='customers'" :class="['tab-btn', activeTab==='customers'?'active':'']">Customers</button>
+            <button @click="activeTab='daily'" :class="['tab-btn', activeTab==='daily'?'active':'']">Daily</button>
+            <button @click="activeTab='export'" :class="['tab-btn', activeTab==='export'?'active':'']">Export</button>
+        </div>
+
+        <!-- ======= REVENUE TAB ======= -->
+        <div v-if="activeTab==='revenue'">
+            <!-- Controls -->
+            <div style="display:flex;gap:12px;margin-bottom:20px;align-items:center;">
+                <select v-model="revMonths" @change="loadRevenue" style="width:160px;">
+                    <option value="3">Last 3 months</option>
+                    <option value="6">Last 6 months</option>
+                    <option value="12">Last 12 months</option>
+                </select>
+            </div>
+
+            <!-- KPI row -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:24px;">
+                <div class="kpi-card green">
+                    <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Total Collected</div>
+                    <div style="font-size:24px;font-weight:700;color:#1e293b;margin-top:8px;">{{ fmtMoney(revSummary.total_collected) }}</div>
+                    <div style="font-size:12px;color:#64748b;margin-top:2px;">{{ revMonths }} months</div>
+                </div>
+                <div class="kpi-card blue">
+                    <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Total Receipts</div>
+                    <div style="font-size:24px;font-weight:700;color:#1e293b;margin-top:8px;">{{ (revSummary.total_receipts || 0).toLocaleString() }}</div>
+                </div>
+                <div class="kpi-card purple">
+                    <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Avg per Receipt</div>
+                    <div style="font-size:24px;font-weight:700;color:#1e293b;margin-top:8px;">{{ fmtMoney(revSummary.total_receipts > 0 ? revSummary.total_collected / revSummary.total_receipts : 0) }}</div>
+                </div>
+            </div>
+
+            <!-- Monthly Revenue Chart -->
+            <div class="chart-card" style="margin-bottom:20px;">
+                <div style="font-size:15px;font-weight:600;color:#1e293b;margin-bottom:16px;">Monthly Revenue (MMK)</div>
+                <div id="revenueChart"></div>
+            </div>
+
+            <!-- By Channel -->
+            <div class="chart-card">
+                <div style="font-size:15px;font-weight:600;color:#1e293b;margin-bottom:16px;">Revenue by Payment Channel</div>
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#f8fafc;">
+                            <th style="text-align:left;padding:10px 14px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Channel</th>
+                            <th style="text-align:right;padding:10px 14px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Amount</th>
+                            <th style="text-align:right;padding:10px 14px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Receipts</th>
+                            <th style="text-align:left;padding:10px 14px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Share</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="ch in byChannel" :key="ch.payment_channel" class="table-row" style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:10px 14px;font-size:13px;font-weight:500;color:#1e293b;">{{ ch.payment_channel || 'Unknown' }}</td>
+                            <td style="padding:10px 14px;font-size:13px;font-weight:600;color:#1e293b;text-align:right;">{{ fmtMoney(ch.total) }}</td>
+                            <td style="padding:10px 14px;font-size:13px;color:#475569;text-align:right;">{{ ch.count }}</td>
+                            <td style="padding:10px 14px;">
+                                <div style="height:6px;background:#e2e8f0;border-radius:3px;width:160px;">
+                                    <div :style="'height:6px;background:#3b82f6;border-radius:3px;width:'+channelPct(ch.total)+'%'"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ======= CUSTOMERS TAB ======= -->
+        <div v-if="activeTab==='customers'">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:24px;">
+                <div class="kpi-card blue">
+                    <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Total Customers</div>
+                    <div style="font-size:26px;font-weight:700;color:#1e293b;margin-top:8px;">{{ (custTotals.total||0).toLocaleString() }}</div>
+                </div>
+                <div class="kpi-card green">
+                    <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Active</div>
+                    <div style="font-size:26px;font-weight:700;color:#10b981;margin-top:8px;">{{ (custTotals.active||0).toLocaleString() }}</div>
+                </div>
+                <div class="kpi-card teal">
+                    <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Suspended</div>
+                    <div style="font-size:26px;font-weight:700;color:#f59e0b;margin-top:8px;">{{ (custTotals.suspended||0).toLocaleString() }}</div>
+                </div>
+                <div class="kpi-card purple">
+                    <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Terminated</div>
+                    <div style="font-size:26px;font-weight:700;color:#ef4444;margin-top:8px;">{{ (custTotals.terminated||0).toLocaleString() }}</div>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+                <!-- Status breakdown -->
+                <div class="chart-card">
+                    <div style="font-size:15px;font-weight:600;color:#1e293b;margin-bottom:16px;">By Status</div>
+                    <div id="statusChart"></div>
+                </div>
+                <!-- Package breakdown -->
+                <div class="chart-card">
+                    <div style="font-size:15px;font-weight:600;color:#1e293b;margin-bottom:16px;">Active Customers by Package</div>
+                    <div style="max-height:320px;overflow-y:auto;">
+                        <div v-for="p in byPackage" :key="p.package" style="margin-bottom:10px;">
+                            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;">
+                                <span style="color:#1e293b;font-weight:500;">{{ p.package }}</span>
+                                <span style="color:#64748b;">{{ p.count }}</span>
+                            </div>
+                            <div style="height:6px;background:#e2e8f0;border-radius:3px;">
+                                <div :style="'height:6px;background:#3b82f6;border-radius:3px;width:'+pkgPct(p.count)+'%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======= DAILY TAB ======= -->
+        <div v-if="activeTab==='daily'">
+            <div style="display:flex;gap:12px;margin-bottom:20px;align-items:center;">
+                <input type="date" v-model="dailyDate" @change="loadDaily" style="width:180px;" />
+                <span style="font-size:13px;color:#64748b;">{{ dailySummary.count || 0 }} receipts · {{ fmtMoney(dailySummary.total) }} collected</span>
+            </div>
+
+            <div style="background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.06);overflow:hidden;">
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">
+                            <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Receipt No</th>
+                            <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Customer</th>
+                            <th style="text-align:right;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Amount</th>
+                            <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Channel</th>
+                            <th style="text-align:center;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Status</th>
+                            <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-if="dailyRows.length===0"><td colspan="6" style="text-align:center;padding:40px;color:#94a3b8;">No receipts for this date</td></tr>
+                        <tr v-for="r in dailyRows" :key="r.receipt_number" class="table-row" style="border-bottom:1px solid #f1f5f9;">
+                            <td style="padding:10px 16px;font-size:12px;color:#475569;">{{ r.receipt_number }}</td>
+                            <td style="padding:10px 16px;">
+                                <div style="font-size:13px;font-weight:500;color:#1e293b;">{{ r.customer_name }}</div>
+                                <div style="font-size:11px;color:#94a3b8;">{{ r.ftth_id }}</div>
+                            </td>
+                            <td style="padding:10px 16px;font-size:13px;font-weight:600;color:#1e293b;text-align:right;">{{ fmtMoney(r.collected_amount) }}</td>
+                            <td style="padding:10px 16px;font-size:12px;color:#475569;">{{ r.payment_channel }}</td>
+                            <td style="padding:10px 16px;text-align:center;">
+                                <span :class="statusClass(r.status)" class="status-badge">{{ fmtStatus(r.status) }}</span>
+                            </td>
+                            <td style="padding:10px 16px;font-size:12px;color:#64748b;">{{ fmtTime(r.created_at) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ======= EXPORT TAB ======= -->
+        <div v-if="activeTab==='export'">
+            <div style="background:white;border-radius:12px;padding:28px;box-shadow:0 1px 3px rgba(0,0,0,0.06);max-width:520px;">
+                <h3 style="font-size:16px;font-weight:600;color:#1e293b;margin:0 0 20px;">Export to Excel</h3>
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                    <div>
+                        <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Export Type</label>
+                        <select v-model="exportType" style="width:100%;">
+                            <option value="receipts">Receipts</option>
+                            <option value="invoices">Invoices</option>
+                            <option value="customers">Customers (All)</option>
+                        </select>
+                    </div>
+                    <div v-if="exportType !== 'customers'" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div>
+                            <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">From</label>
+                            <input type="date" v-model="exportFrom" style="width:100%;" />
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">To</label>
+                            <input type="date" v-model="exportTo" style="width:100%;" />
+                        </div>
+                    </div>
+                    <button class="btn btn-green" style="width:100%;padding:12px;" @click="doExport">
+                        Download Excel (.xlsx)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp } = Vue;
+createApp({
+    data() {
+        const today = new Date().toISOString().slice(0, 10);
+        const monthAgo = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+        return {
+            currentUser: null,
+            activeTab: 'revenue',
+            revMonths: 6,
+            revSummary: {},
+            byChannel: [],
+            monthlyData: [],
+            custTotals: {},
+            byPackage: [],
+            byStatus: [],
+            dailyDate: today,
+            dailyRows: [],
+            dailySummary: {},
+            exportType: 'receipts',
+            exportFrom: monthAgo,
+            exportTo: today,
+            revenueChart: null,
+            statusChart: null
+        };
+    },
+    async mounted() {
+        const me = await fetch('/api/auth/me').then(r => r.json());
+        if (me.error) { location.href = '/login'; return; }
+        this.currentUser = me;
+        if (!me.finance_access) {
+            alert('Reports (revenue) is restricted to authorized finance users.');
+            location.href = '/';
+            return;
+        }
+        this.loadRevenue();
+    },
+    methods: {
+        async loadRevenue() {
+            const d = await fetch('/api/reports/revenue?months=' + this.revMonths).then(r => r.json());
+            this.revSummary = d.summary || {};
+            this.byChannel = d.by_channel || [];
+            this.monthlyData = d.monthly || [];
+            this.$nextTick(() => this.renderRevenueChart());
+        },
+        async loadCustomers() {
+            const d = await fetch('/api/reports/customers').then(r => r.json());
+            this.custTotals = d.totals || {};
+            this.byPackage = d.by_package || [];
+            this.byStatus = d.by_status || [];
+            this.$nextTick(() => this.renderStatusChart());
+        },
+        async loadDaily() {
+            const d = await fetch('/api/reports/daily?date=' + this.dailyDate).then(r => r.json());
+            this.dailyRows = d.receipts || [];
+            this.dailySummary = d.summary || {};
+        },
+        renderRevenueChart() {
+            if (this.revenueChart) { this.revenueChart.destroy(); this.revenueChart = null; }
+            const el = document.getElementById('revenueChart');
+            if (!el || !this.monthlyData.length) return;
+            this.revenueChart = new ApexCharts(el, {
+                series: [{ name: 'Revenue (MMK)', data: this.monthlyData.map(m => parseInt(m.total || 0)) }],
+                chart: { type: 'bar', height: 260, toolbar: { show: false }, fontFamily: 'Inter' },
+                xaxis: { categories: this.monthlyData.map(m => m.month), labels: { style: { colors: '#64748b', fontSize: '12px' } } },
+                yaxis: { labels: { formatter: v => (v / 1000000).toFixed(1) + 'M', style: { colors: '#64748b' } } },
+                colors: ['#3b82f6'],
+                plotOptions: { bar: { borderRadius: 4, columnWidth: '55%' } },
+                dataLabels: { enabled: false },
+                grid: { borderColor: '#f1f5f9' },
+                tooltip: { y: { formatter: v => parseInt(v).toLocaleString() + ' MMK' } }
+            });
+            this.revenueChart.render();
+        },
+        renderStatusChart() {
+            if (this.statusChart) { this.statusChart.destroy(); this.statusChart = null; }
+            const el = document.getElementById('statusChart');
+            if (!el || !this.byStatus.length) return;
+            this.statusChart = new ApexCharts(el, {
+                series: this.byStatus.map(s => parseInt(s.count || 0)),
+                labels: this.byStatus.map(s => s.status),
+                chart: { type: 'donut', height: 280, fontFamily: 'Inter' },
+                colors: ['#10b981','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#06b6d4'],
+                legend: { position: 'bottom', fontSize: '12px' },
+                dataLabels: { style: { fontSize: '11px' } },
+                plotOptions: { pie: { donut: { size: '60%' } } }
+            });
+            this.statusChart.render();
+        },
+        doExport() {
+            const params = new URLSearchParams({ type: this.exportType, from: this.exportFrom, to: this.exportTo });
+            window.location.href = '/api/reports/export?' + params;
+        },
+        logout() { fetch('/api/auth/logout', { method: 'POST' }).then(() => location.href = '/login'); },
+        fmtMoney(v) { return parseInt(v || 0).toLocaleString() + ' MMK'; },
+        fmtTime(d) { return d ? new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '-'; },
+        channelPct(v) { const max = Math.max(...this.byChannel.map(c => parseFloat(c.total || 0))); return max > 0 ? Math.round(parseFloat(v) / max * 100) : 0; },
+        pkgPct(v) { const max = Math.max(...this.byPackage.map(p => parseInt(p.count || 0))); return max > 0 ? Math.round(v / max * 100) : 0; },
+        fmtStatus(s) { return { full_paid:'Full Paid', under_paid:'Under Paid', over_paid:'Over Paid', outstanding:'Outstanding' }[s] || s || '—'; },
+        statusClass(s) {
+            if (s === 'full_paid' || s === 'over_paid') return 'bg-green-100 text-green-700';
+            if (s === 'under_paid' || s === 'outstanding') return 'bg-yellow-100 text-yellow-700';
+            return 'bg-gray-100 text-gray-500';
+        }
+    },
+    watch: {
+        activeTab(tab) {
+            if (tab === 'revenue') this.loadRevenue();
+            else if (tab === 'customers') this.loadCustomers();
+            else if (tab === 'daily') this.loadDaily();
+        }
+    }
+}).mount('#app');
+</script>
+</body>
+</html>

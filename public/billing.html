@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrueNET OSSBSS — Billing</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #f0f3f8; margin: 0; }
+        .sidebar { width: 240px; background: #1b2537; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; }
+        .main-content { margin-left: 240px; padding: 24px 32px; }
+        .sidebar-item { padding: 12px 24px; color: #8899aa; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.2s; border-left: 3px solid transparent; text-decoration: none; }
+        .sidebar-item:hover { background: rgba(255,255,255,0.05); color: #cdd5e0; }
+        .sidebar-item.active { background: rgba(59,130,246,0.15); color: #60a5fa; border-left-color: #3b82f6; }
+        .sidebar-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .kpi-card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); position: relative; overflow: hidden; }
+        .kpi-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+        .kpi-card.blue::after { background: #3b82f6; }
+        .kpi-card.green::after { background: #10b981; }
+        .kpi-card.red::after { background: #ef4444; }
+        .kpi-card.yellow::after { background: #f59e0b; }
+        .status-badge { padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; display: inline-block; }
+        .table-row:hover { background: #f8fafc; }
+        .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: flex; align-items: center; justify-content: center; }
+        .modal-box { background: white; border-radius: 12px; padding: 28px; width: 500px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+        input, select, textarea { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; width: 100%; font-size: 14px; outline: none; }
+        input:focus, select:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-green { background: #10b981; color: white; }
+        .btn-green:hover { background: #059669; }
+        .btn-gray { background: #f1f5f9; color: #475569; }
+        .btn-gray:hover { background: #e2e8f0; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="sidebar">
+        <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <div style="color: white; font-size: 18px; font-weight: 700;"><span style="color: #3b82f6;">True</span>NET</div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">OSS/BSS Portal</div>
+        </div>
+        <div style="padding: 16px 0;">
+            <a href="./" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"/></svg>
+                Dashboard
+            </a>
+            <a href="./customers" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Customers
+            </a>
+            <a href="./billing" class="sidebar-item active">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                Billing
+            </a>
+            <a href="./incidents" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                NOC Tickets
+            </a>
+            <a href="./reports" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Reports
+            </a>
+            <a v-if="currentUser && currentUser.role === 'super_admin'" href="./admin" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Admin
+            </a>
+        </div>
+        <div style="position: absolute; bottom: 20px; left: 24px; right: 24px;">
+            <div v-if="currentUser" style="color: #cdd5e0; font-size: 12px; font-weight: 500;">{{ currentUser.name }}</div>
+            <div v-if="currentUser" style="color: #64748b; font-size: 10px; margin-top: 2px;">{{ currentUser.email }}</div>
+            <a v-if="currentUser" href="#" @click.prevent="logout" style="color: #ef4444; font-size: 11px; margin-top: 6px; display: block; text-decoration: none;">Logout</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- Header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+            <div>
+                <h1 style="font-size:22px;font-weight:700;color:#1e293b;margin:0;">Billing</h1>
+                <p style="color:#64748b;font-size:13px;margin:4px 0 0;">Invoices, receipts, and payment management</p>
+            </div>
+            <button v-if="currentUser && currentUser.role !== 'staff'" class="btn btn-green" @click="showReceiptModal=true">
+                + Record Payment
+            </button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:24px;">
+            <div class="kpi-card blue">
+                <div style="font-size:12px;color:#64748b;font-weight:500;text-transform:uppercase;letter-spacing:.5px;">Today Collected</div>
+                <div style="font-size:24px;font-weight:700;color:#1e293b;margin-top:8px;">{{ fmtMoney(stats.today_collected) }}</div>
+            </div>
+            <div class="kpi-card green">
+                <div style="font-size:12px;color:#64748b;font-weight:500;text-transform:uppercase;letter-spacing:.5px;">This Month</div>
+                <div style="font-size:24px;font-weight:700;color:#1e293b;margin-top:8px;">{{ fmtMoney(stats.month_collected) }}</div>
+            </div>
+            <div class="kpi-card yellow">
+                <div style="font-size:12px;color:#64748b;font-weight:500;text-transform:uppercase;letter-spacing:.5px;">Pending Invoices</div>
+                <div style="font-size:24px;font-weight:700;color:#1e293b;margin-top:8px;">{{ stats.pending_count || 0 }}</div>
+            </div>
+            <div class="kpi-card red">
+                <div style="font-size:12px;color:#64748b;font-weight:500;text-transform:uppercase;letter-spacing:.5px;">Pending Amount (90d)</div>
+                <div style="font-size:24px;font-weight:700;color:#1e293b;margin-top:8px;">{{ fmtMoney(stats.pending_amount) }}</div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div style="display:flex;gap:4px;margin-bottom:16px;background:white;padding:4px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,0.06);width:fit-content;">
+            <button @click="activeTab='invoices'" :class="activeTab==='invoices'?'bg-blue-600 text-white':'text-gray-500 hover:text-gray-700'" style="padding:7px 18px;border-radius:8px;font-size:13px;font-weight:500;border:none;cursor:pointer;transition:all .15s;">Invoices</button>
+            <button @click="activeTab='receipts'" :class="activeTab==='receipts'?'bg-blue-600 text-white':'text-gray-500 hover:text-gray-700'" style="padding:7px 18px;border-radius:8px;font-size:13px;font-weight:500;border:none;cursor:pointer;transition:all .15s;">Receipts</button>
+        </div>
+
+        <!-- Filters -->
+        <div style="background:white;border-radius:12px;padding:16px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.06);display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+            <input v-model="search" @input="onSearch" placeholder="Search name, FTTH ID, bill no..." style="width:260px;" />
+            <select v-if="activeTab==='invoices'" v-model="filterStatus" @change="loadData" style="width:140px;">
+                <option value="">All Status</option>
+                <option value="paid">Paid</option>
+                <option value="unpaid">Unpaid</option>
+            </select>
+            <select v-if="activeTab==='receipts'" v-model="filterStatus" @change="loadData" style="width:140px;">
+                <option value="">All Status</option>
+                <option value="full_paid">Full Paid</option>
+                <option value="under_paid">Under Paid</option>
+                <option value="over_paid">Over Paid</option>
+                <option value="outstanding">Outstanding</option>
+            </select>
+            <span style="color:#64748b;font-size:13px;margin-left:auto;">{{ total }} records</span>
+        </div>
+
+        <!-- Invoices Table -->
+        <div v-if="activeTab==='invoices'" style="background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.06);overflow:hidden;">
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Bill No</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Customer</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Period</th>
+                        <th style="text-align:right;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Amount</th>
+                        <th style="text-align:center;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Status</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Issued</th>
+                        <th style="text-align:center;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-if="loading"><td colspan="7" style="text-align:center;padding:40px;color:#94a3b8;">Loading...</td></tr>
+                    <tr v-else-if="rows.length===0"><td colspan="7" style="text-align:center;padding:40px;color:#94a3b8;">No invoices found</td></tr>
+                    <tr v-for="inv in rows" :key="inv.id" class="table-row" style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:12px 16px;font-size:13px;font-weight:500;color:#3b82f6;">
+                            <a :href="'/api/invoices/'+inv.id+'/pdf'" target="_blank" style="color:#3b82f6;text-decoration:none;">{{ inv.bill_number }}</a>
+                        </td>
+                        <td style="padding:12px 16px;">
+                            <div style="font-size:13px;font-weight:500;color:#1e293b;">{{ inv.customer_name }}</div>
+                            <div style="font-size:11px;color:#94a3b8;">{{ inv.ftth_id }}</div>
+                        </td>
+                        <td style="padding:12px 16px;font-size:13px;color:#475569;">{{ inv.period_covered || (inv.bill_month + '/' + inv.bill_year) }}</td>
+                        <td style="padding:12px 16px;font-size:13px;font-weight:600;color:#1e293b;text-align:right;">{{ fmtMoney(inv.total_payable) }}</td>
+                        <td style="padding:12px 16px;text-align:center;">
+                            <span :class="statusClass(inv.receipt_status)" class="status-badge">{{ fmtStatus(inv.receipt_status) }}</span>
+                        </td>
+                        <td style="padding:12px 16px;font-size:12px;color:#64748b;">{{ inv.date_issued }}</td>
+                        <td style="padding:12px 16px;text-align:center;">
+                            <button v-if="!['full_paid','over_paid'].includes(inv.receipt_status) && currentUser && currentUser.role!=='staff'"
+                                class="btn btn-primary" style="padding:4px 12px;font-size:12px;"
+                                @click="openPayment(inv)">Pay</button>
+                            <a v-if="inv.receipt_id" :href="'/api/receipts/'+inv.receipt_id+'/pdf'" target="_blank"
+                                style="margin-left:4px;color:#10b981;font-size:12px;text-decoration:none;">Receipt</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;">
+                <span style="font-size:13px;color:#64748b;">Page {{ page }} of {{ Math.ceil(total/limit) || 1 }}</span>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn btn-gray" :disabled="page<=1" @click="page--;loadData()">Prev</button>
+                    <button class="btn btn-gray" :disabled="page>=Math.ceil(total/limit)" @click="page++;loadData()">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Receipts Table -->
+        <div v-if="activeTab==='receipts'" style="background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.06);overflow:hidden;">
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Receipt No</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Customer</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Invoice</th>
+                        <th style="text-align:right;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Collected</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Channel</th>
+                        <th style="text-align:center;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Status</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Date</th>
+                        <th style="text-align:center;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Slip</th>
+                        <th style="text-align:center;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">PDF</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-if="loading"><td colspan="9" style="text-align:center;padding:40px;color:#94a3b8;">Loading...</td></tr>
+                    <tr v-else-if="rows.length===0"><td colspan="9" style="text-align:center;padding:40px;color:#94a3b8;">No receipts found</td></tr>
+                    <tr v-for="r in rows" :key="r.id" class="table-row" style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:12px 16px;font-size:13px;font-weight:500;color:#475569;">{{ r.receipt_number }}</td>
+                        <td style="padding:12px 16px;">
+                            <div style="font-size:13px;font-weight:500;color:#1e293b;">{{ r.customer_name }}</div>
+                            <div style="font-size:11px;color:#94a3b8;">{{ r.ftth_id }}</div>
+                        </td>
+                        <td style="padding:12px 16px;font-size:12px;color:#64748b;">{{ r.bill_number || '-' }}</td>
+                        <td style="padding:12px 16px;font-size:13px;font-weight:600;color:#1e293b;text-align:right;">{{ fmtMoney(r.collected_amount) }}</td>
+                        <td style="padding:12px 16px;font-size:12px;color:#475569;">{{ r.payment_channel }}</td>
+                        <td style="padding:12px 16px;text-align:center;">
+                            <span :class="statusClass(r.status)" class="status-badge">{{ fmtStatus(r.status) }}</span>
+                        </td>
+                        <td style="padding:12px 16px;font-size:12px;color:#64748b;">{{ fmtDate(r.created_at) }}</td>
+                        <td style="padding:12px 16px;text-align:center;">
+                            <button v-if="r.voucher_url" @click="viewSlip(r.voucher_url)" style="color:#10b981;font-size:12px;background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:3px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>View
+                            </button>
+                            <label v-else style="cursor:pointer;color:#94a3b8;font-size:12px;display:inline-flex;align-items:center;gap:3px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>Upload
+                                <input type="file" style="display:none;" accept="image/*,.pdf" @change="uploadSlip(r.id, $event)">
+                            </label>
+                        </td>
+                        <td style="padding:12px 16px;text-align:center;">
+                            <a :href="'/api/receipts/'+r.id+'/pdf'" target="_blank" style="color:#10b981;font-size:12px;">PDF</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;">
+                <span style="font-size:13px;color:#64748b;">Page {{ page }} of {{ Math.ceil(total/limit) || 1 }}</span>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn btn-gray" :disabled="page<=1" @click="page--;loadData()">Prev</button>
+                    <button class="btn btn-gray" :disabled="page>=Math.ceil(total/limit)" @click="page++;loadData()">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Record Payment Modal -->
+    <div v-if="showReceiptModal" class="modal-bg" @click.self="showReceiptModal=false">
+        <div class="modal-box">
+            <h3 style="font-size:16px;font-weight:600;color:#1e293b;margin:0 0 20px;">Record Manual Payment</h3>
+            <div v-if="payMsg" :style="payMsg.ok?'color:#10b981':'color:#ef4444'" style="margin-bottom:12px;font-size:13px;padding:10px;border-radius:8px;background:#f8fafc;">{{ payMsg.text }}</div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;">
+                <div>
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Customer FTTH ID *</label>
+                    <input v-model="pay.ftth_id" placeholder="e.g. TF11100001" @blur="lookupInvoices" />
+                </div>
+                <div v-if="customerInvoices.length">
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Invoice *</label>
+                    <select v-model="pay.invoice_id">
+                        <option value="">-- Select Invoice --</option>
+                        <option v-for="inv in customerInvoices" :key="inv.id" :value="inv.id">
+                            {{ inv.bill_number }} — {{ inv.period_covered }} — {{ fmtMoney(inv.total_payable) }}
+                        </option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Collected Amount (MMK) *</label>
+                    <input v-model="pay.collected_amount" type="number" placeholder="33000" />
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Payment Channel *</label>
+                    <select v-model="pay.payment_channel">
+                        <option value="">-- Select --</option>
+                        <option>KBZ</option><option>AYA</option><option>CB</option><option>Wave</option>
+                        <option>Near Me</option><option>ONE PAY</option><option>Yoma</option><option>Cash</option>
+                        <option>Office Cash</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Transaction ID / Ref</label>
+                    <input v-model="pay.transition" placeholder="Optional" />
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Remark</label>
+                    <textarea v-model="pay.remark" rows="2" placeholder="Optional note"></textarea>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <input type="checkbox" v-model="pay.extend_radius" id="extR" style="width:16px;height:16px;" />
+                    <label for="extR" style="font-size:13px;color:#475569;">Update RADIUS expiry to invoice end_date</label>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:20px;justify-content:flex-end;">
+                <button class="btn btn-gray" @click="showReceiptModal=false;payMsg=null">Cancel</button>
+                <button class="btn btn-green" @click="submitPayment" :disabled="payLoading">{{ payLoading ? 'Saving...' : 'Record Payment' }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp } = Vue;
+createApp({
+    data() {
+        return {
+            currentUser: null,
+            activeTab: 'invoices',
+            rows: [], total: 0, page: 1, limit: 50, loading: false,
+            search: '', filterStatus: '',
+            slipModal: null, slipImgError: false,
+            stats: {},
+            showReceiptModal: false,
+            pay: { ftth_id:'', invoice_id:'', collected_amount:'', payment_channel:'', transition:'', remark:'', extend_radius: true },
+            customerInvoices: [],
+            payLoading: false, payMsg: null,
+            searchTimer: null
+        };
+    },
+    async mounted() {
+        const me = await fetch('/api/auth/me').then(r => r.json());
+        if (me.error) { location.href = '/login'; return; }
+        this.currentUser = me;
+        this.loadStats();
+        this.loadData();
+    },
+    methods: {
+        viewSlip(url) {
+            this.slipImgError = false;
+            this.slipModal = url.startsWith('http') ? url : window.location.origin + url;
+        },
+        async uploadSlip(receiptId, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const fd = new FormData();
+            fd.append('slip', file);
+            try {
+                const r = await fetch('/api/receipts/' + receiptId + '/slip', { method: 'POST', body: fd });
+                const d = await r.json();
+                if (d.success) {
+                    const rec = this.rows.find(x => x.id === receiptId);
+                    if (rec) rec.voucher_url = d.voucher_url;
+                    alert('Slip uploaded successfully');
+                } else { alert('Upload failed: ' + (d.error || 'unknown')); }
+            } catch(e) { alert('Upload error: ' + e.message); }
+        },
+        async loadStats() {
+            const d = await fetch('/api/billing/stats').then(r => r.json());
+            this.stats = d;
+        },
+        async loadData() {
+            this.loading = true;
+            const url = this.activeTab === 'invoices'
+                ? `/api/billing/all-invoices?page=${this.page}&limit=${this.limit}&search=${encodeURIComponent(this.search)}&status=${this.filterStatus}`
+                : `/api/receipts?page=${this.page}&limit=${this.limit}&search=${encodeURIComponent(this.search)}&status=${this.filterStatus}`;
+            const d = await fetch(url).then(r => r.json());
+            this.rows = d.data || [];
+            this.total = d.total || 0;
+            this.loading = false;
+        },
+        onSearch() {
+            clearTimeout(this.searchTimer);
+            this.searchTimer = setTimeout(() => { this.page = 1; this.loadData(); }, 350);
+        },
+        async lookupInvoices() {
+            if (!this.pay.ftth_id) return;
+            const d = await fetch(`/api/customers?search=${encodeURIComponent(this.pay.ftth_id)}&limit=1`).then(r => r.json());
+            if (d.data && d.data.length > 0) {
+                const cid = d.data[0].id;
+                const inv = await fetch(`/api/customers/${cid}/invoices`).then(r => r.json());
+                this.customerInvoices = (inv || []).filter(i => !['full_paid','over_paid'].includes(i.receipt_status));
+            }
+        },
+        openPayment(inv) {
+            this.pay = { ftth_id: inv.ftth_id, invoice_id: inv.id, collected_amount: inv.total_payable, payment_channel: '', transition: '', remark: '', extend_radius: true };
+            this.customerInvoices = [inv];
+            this.showReceiptModal = true;
+        },
+        async submitPayment() {
+            if (!this.pay.invoice_id || !this.pay.collected_amount || !this.pay.payment_channel) {
+                this.payMsg = { ok: false, text: 'Please fill invoice, amount, and channel.' }; return;
+            }
+            this.payLoading = true; this.payMsg = null;
+            const r = await fetch('/api/receipts/manual', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...this.pay, extend_radius: this.pay.extend_radius ? 1 : 0 })
+            }).then(r => r.json());
+            this.payLoading = false;
+            if (r.success) {
+                this.payMsg = { ok: true, text: `Payment recorded! Receipt: ${r.receipt_number} (${r.status.replace('_',' ')})` };
+                this.loadStats(); this.loadData();
+                setTimeout(() => { this.showReceiptModal = false; this.payMsg = null; }, 2000);
+            } else {
+                this.payMsg = { ok: false, text: r.error || 'Failed' };
+            }
+        },
+        logout() { fetch('/api/auth/logout', { method: 'POST' }).then(() => location.href = '/login'); },
+        fmtMoney(v) { return parseInt(v || 0).toLocaleString() + ' MMK'; },
+        fmtDate(d) { return d ? new Date(d).toLocaleString('en-GB', { dateStyle:'short', timeStyle:'short' }) : '-'; },
+        fmtStatus(s) {
+            const m = { full_paid:'Full Paid', under_paid:'Under Paid', over_paid:'Over Paid', outstanding:'Outstanding', unpaid:'Unpaid', partial:'Partial' };
+            return m[s] || s || 'Unpaid';
+        },
+        statusClass(s) {
+            if (s === 'full_paid' || s === 'over_paid') return 'bg-green-100 text-green-700';
+            if (s === 'under_paid' || s === 'outstanding') return 'bg-yellow-100 text-yellow-700';
+            return 'bg-gray-100 text-gray-500';
+        }
+    },
+    watch: {
+        activeTab() { this.page = 1; this.filterStatus = ''; this.loadData(); }
+    }
+}).mount('#app');
+</script>
+
+    <!-- Slip Lightbox -->
+    <div v-if="slipModal" @click.self="slipModal=null" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:9999;">
+        <div style="position:relative;max-width:90vw;max-height:90vh;">
+            <button @click="slipModal=null" style="position:absolute;top:-12px;right:-12px;background:#ef4444;color:white;border:none;border-radius:50%;width:28px;height:28px;font-size:18px;cursor:pointer;line-height:1;">&times;</button>
+            <img :src="slipModal" style="max-width:85vw;max-height:85vh;border-radius:8px;box-shadow:0 25px 60px rgba(0,0,0,0.5);" @error="slipImgError=true">
+            <p v-if="slipImgError" style="color:white;text-align:center;margin-top:8px;">Image could not be loaded.</p>
+            <a :href="slipModal" target="_blank" style="display:block;text-align:center;color:#93c5fd;font-size:12px;margin-top:8px;">Open full size ↗</a>
+        </div>
+    </div>
+
+</body>
+</html>

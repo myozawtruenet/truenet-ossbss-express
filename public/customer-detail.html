@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrueNET OSSBSS - Customer Detail</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #f0f3f8; margin: 0; }
+        .sidebar { width: 240px; background: #1b2537; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; }
+        .main-content { margin-left: 240px; padding: 24px 32px; }
+        .sidebar-item { padding: 12px 24px; color: #8899aa; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.2s; border-left: 3px solid transparent; text-decoration: none; }
+        .sidebar-item:hover { background: rgba(255,255,255,0.05); color: #cdd5e0; }
+        .sidebar-item.active { background: rgba(59,130,246,0.15); color: #60a5fa; border-left-color: #3b82f6; }
+        .sidebar-item.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+        .sidebar-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        .status-badge { padding: 3px 12px; border-radius: 9999px; font-size: 12px; font-weight: 600; display: inline-block; }
+        .status-active { background: #d1fae5; color: #065f46; }
+        .status-suspended { background: #fef3c7; color: #92400e; }
+        .status-expired { background: #fee2e2; color: #991b1b; }
+        .status-terminated { background: #f1f5f9; color: #475569; }
+        .tab-btn { padding: 10px 16px; font-size: 12px; font-weight: 500; border: none; background: none; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+        .tab-btn:hover { color: #3b82f6; }
+        .tab-btn.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+        .online-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .online-dot.on { background: #10b981; box-shadow: 0 0 6px rgba(16,185,129,0.5); }
+        .online-dot.off { background: #94a3b8; }
+        .back-btn { display: inline-flex; align-items: center; gap: 6px; color: #64748b; font-size: 13px; text-decoration: none; margin-bottom: 16px; }
+        .back-btn:hover { color: #3b82f6; }
+        .section-header { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #3b82f6; margin: 20px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+        .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 8px; }
+        .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 8px; }
+        .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 8px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; font-weight: 500; }
+        .form-input { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; color: #1e293b; outline: none; background: white; }
+        .form-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .form-input:disabled { background: #f8fafc; color: #94a3b8; }
+        select.form-input { appearance: auto; }
+        textarea.form-input { resize: vertical; min-height: 60px; }
+        .btn { padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-edit { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+        .btn-edit:hover { background: #dbeafe; }
+        .btn-cancel { background: #f1f5f9; color: #64748b; }
+        .btn-cancel:hover { background: #e2e8f0; }
+        .btn-reset { background: #fef3c7; color: #92400e; }
+        .info-row { display: flex; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+        .info-row:last-child { border-bottom: none; }
+        .info-label { width: 140px; font-size: 13px; color: #94a3b8; flex-shrink: 0; }
+        .info-value { font-size: 13px; color: #1e293b; font-weight: 500; }
+        .save-msg { padding: 8px 16px; border-radius: 6px; font-size: 13px; margin-right: 12px; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <div style="color: white; font-size: 18px; font-weight: 700;"><span style="color: #3b82f6;">True</span>NET</div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">OSS/BSS Portal</div>
+        </div>
+        <div style="padding: 16px 0;">
+            <a href="./" class="sidebar-item"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"/></svg> Dashboard</a>
+            <a href="./customers" class="sidebar-item active"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg> Customers</a>
+            <a href="./billing" class="sidebar-item"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg> Billing</a>
+            <a href="./incidents" class="sidebar-item"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> NOC Tickets</a>
+        </div>
+        <div style="position: absolute; bottom: 20px; left: 24px; right: 24px;">
+            <div v-if="currentUser" style="color: #cdd5e0; font-size: 12px; font-weight: 500;">{{ currentUser.name }}</div>
+            <div v-if="currentUser" style="color: #64748b; font-size: 10px; margin-top: 2px;">{{ currentUser.email }}</div>
+            <a v-if="currentUser" href="#" @click.prevent="logout" style="color: #ef4444; font-size: 11px; margin-top: 6px; display: block; text-decoration: none;">Logout</a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <a href="./customers" class="back-btn">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            Back to Customers
+        </a>
+
+        <div v-if="!customer && !loadError" style="text-align: center; padding: 60px; color: #94a3b8;">Loading customer...</div>
+        <div v-if="loadError" style="text-align: center; padding: 60px; color: #ef4444;">{{ loadError }}</div>
+
+        <template v-if="customer">
+            <!-- Header -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                <div>
+                    <h1 style="font-size: 22px; font-weight: 700; color: #1e293b; margin: 0; display: flex; align-items: center; gap: 10px;">
+                        Customer Details
+                        <span style="background: #3b82f6; color: white; font-size: 12px; padding: 2px 10px; border-radius: 4px;">{{ form.ftth_id }}</span>
+                    </h1>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span v-if="saveMsg" class="save-msg" :style="{ background: saveOk ? '#d1fae5' : '#fee2e2', color: saveOk ? '#065f46' : '#991b1b' }">{{ saveMsg }}</span>
+                    <button v-if="!editing" class="btn btn-edit" @click="startEdit">Edit</button>
+                    <template v-if="editing">
+                        <button class="btn btn-cancel" @click="cancelEdit">Cancel</button>
+                        <button class="btn btn-reset" @click="resetForm">Reset</button>
+                        <button class="btn btn-primary" @click="saveCustomer">Save Changes</button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="card" style="padding: 0; margin-bottom: 20px;">
+                <div style="border-bottom: 1px solid #e2e8f0; display: flex; overflow-x: auto;">
+                    <button class="tab-btn" :class="{ active: tab === 'general' }" @click="switchTab('general')">GENERAL</button>
+                    <button class="tab-btn" :class="{ active: tab === 'packages' }" @click="switchTab('packages')">PACKAGES</button>
+                    <button class="tab-btn" :class="{ active: tab === 'history' }" @click="switchTab('history')">HISTORY</button>
+                    <button class="tab-btn" :class="{ active: tab === 'radius' }" @click="switchTab('radius')">RADIUS</button>
+                    <button v-if="currentUser && currentUser.role !== 'staff'" class="tab-btn" :class="{ active: tab === 'invoices' }" @click="switchTab('invoices')">INVOICES & RECEIPTS</button>
+                </div>
+
+                <!-- GENERAL TAB (Edit Form) -->
+                <div v-if="tab === 'general'" style="padding: 24px;">
+
+                    <!-- BASIC INFORMATION -->
+                    <div class="section-header">BASIC INFORMATION</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">* Customer Name</label>
+                            <input class="form-input" v-model="form.name" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">NRC/Passport</label>
+                            <input class="form-input" v-model="form.nrc" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">* Phone No.</label>
+                            <input class="form-input" v-model="form.phone_1" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input class="form-input" v-model="form.email" :disabled="!editing">
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">* Township</label>
+                            <select class="form-input" v-model="form.township_id" :disabled="!editing">
+                                <option v-for="t in lookups.townships" :key="t.id" :value="t.id">{{ t.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Project/Partner</label>
+                            <select class="form-input" v-model="form.project_id" :disabled="!editing">
+                                <option :value="null">Select option</option>
+                                <option v-for="p in lookups.projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Social Account</label>
+                            <input class="form-input" v-model="form.social_account" :disabled="!editing" placeholder="Enter Social Account">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone 2</label>
+                            <input class="form-input" v-model="form.phone_2" :disabled="!editing">
+                        </div>
+                    </div>
+                    <div class="form-group full" style="margin-bottom: 16px;">
+                        <label class="form-label">* Full Address</label>
+                        <textarea class="form-input" v-model="form.address" :disabled="!editing" rows="2"></textarea>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Latitude</label>
+                            <input class="form-input" type="number" step="0.0000001" min="-90" max="90" v-model="form.latitude" :disabled="!editing" placeholder="e.g. 16.8755840">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Longitude</label>
+                            <input class="form-input" type="number" step="0.0000001" min="-180" max="180" v-model="form.longitude" :disabled="!editing" placeholder="e.g. 96.1776600">
+                        </div>
+                        <div class="form-group" style="display:flex; align-items:flex-end">
+                            <a v-if="form.latitude && form.longitude" :href="'https://www.google.com/maps?q='+form.latitude+','+form.longitude" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:8px 12px"><i class="fas fa-map-marker-alt"></i> Map</a>
+                        </div>
+                    </div>
+
+                    <!-- SALE INFORMATION -->
+                    <div class="section-header">SALE INFORMATION</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">* Order Date</label>
+                            <input type="date" class="form-input" v-model="form.order_date" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">* Customer Status</label>
+                            <select class="form-input" v-model="form.status_id" :disabled="!editing">
+                                <option v-for="s in lookups.statuses" :key="s.id" :value="s.id">{{ s.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">* Sale Person</label>
+                            <select class="form-input" v-model="form.sale_person_id" :disabled="!editing">
+                                <option :value="null">Select option</option>
+                                <option v-for="u in lookups.staff" :key="u.id" :value="u.id">{{ u.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">* Sale Channel</label>
+                            <input class="form-input" v-model="form.sale_channel" :disabled="!editing">
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Current Package</label>
+                            <select class="form-input" v-model="form.package_id" :disabled="!editing">
+                                <option :value="null">Select option</option>
+                                <option v-for="p in lookups.packages" :key="p.id" :value="p.id">{{ p.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Extra Bandwidth</label>
+                            <input class="form-input" v-model="form.extra_bandwidth" :disabled="!editing" placeholder="Bonus Mbps">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">FOC (Free of Charge)</label>
+                            <input type="number" class="form-input" v-model="form.foc" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Customer Type</label>
+                            <select class="form-input" v-model="form.customer_type" :disabled="!editing">
+                                <option :value="null">Normal Customer</option>
+                                <option :value="1">VIP</option>
+                                <option :value="2">Corporate</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group full" style="margin-bottom: 16px;">
+                        <label class="form-label">Sale Remark</label>
+                        <textarea class="form-input" v-model="form.sale_remark" :disabled="!editing" rows="2"></textarea>
+                    </div>
+
+                    <!-- INSTALLATION INFORMATION -->
+                    <div class="section-header">INSTALLATION INFORMATION</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">* Customer ID</label>
+                            <input class="form-input" v-model="form.ftth_id" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">* Prefer Install Date</label>
+                            <input type="date" class="form-input" v-model="form.prefer_install_date" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Actual Installed</label>
+                            <input type="date" class="form-input" v-model="form.installation_date" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Service Activation</label>
+                            <input type="date" class="form-input" v-model="form.service_activation_date" :disabled="!editing">
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Installation Team</label>
+                            <select class="form-input" v-model="form.subcom_id" :disabled="!editing">
+                                <option :value="null">Select option</option>
+                                <option v-for="s in lookups.subcoms" :key="s.id" :value="s.id">{{ s.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Choose POP Site</label>
+                            <select class="form-input" v-model="form.pop_id" :disabled="!editing" @change="form.pop_device_id=null;form.dn_id=null;form.sn_id=null;">
+                                <option :value="null">Select option</option>
+                                <option v-for="p in lookups.pops" :key="p.id" :value="p.id">{{ p.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Choose OLT</label>
+                            <select class="form-input" v-model="form.pop_device_id" :disabled="!editing" @change="form.dn_id=null;form.sn_id=null;">
+                                <option :value="null">Select option</option>
+                                <option v-for="d in filteredOLTs" :key="d.id" :value="d.id">{{ d.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Please Choose DN</label>
+                            <select class="form-input" v-model="form.dn_id" :disabled="!editing" @change="form.sn_id=null;">
+                                <option :value="null">Select option</option>
+                                <option v-for="d in filteredDNs" :key="d.id" :value="d.id">{{ d.name }}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Please Choose SN</label>
+                            <select class="form-input" v-model="form.sn_id" :disabled="!editing">
+                                <option :value="null">Select option</option>
+                                <option v-for="s in filteredSNs" :key="s.id" :value="s.id">{{ s.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">GPON ONTID</label>
+                            <input class="form-input" v-model="form.gpon_ontid" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Port Balance</label>
+                            <input class="form-input" v-model="form.port_balance" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Fiber Distance</label>
+                            <input class="form-input" v-model="form.fiber_distance" :disabled="!editing" placeholder="Meter">
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">ONU Serial</label>
+                            <input class="form-input" v-model="form.onu_serial" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">ONU Power</label>
+                            <input class="form-input" v-model="form.onu_power" :disabled="!editing" placeholder="dBi">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">VLAN</label>
+                            <input class="form-input" v-model="form.vlan" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">WLAN SSID Name</label>
+                            <input class="form-input" v-model="form.wlan_ssid" :disabled="!editing">
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">WLAN Password</label>
+                            <input class="form-input" v-model="form.wlan_password" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">PPPoE Account</label>
+                            <input class="form-input" v-model="form.pppoe_account" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">PPPoE Password</label>
+                            <input class="form-input" v-model="form.pppoe_password" :disabled="!editing">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Contract Term</label>
+                            <input class="form-input" v-model="form.contract_term" :disabled="!editing">
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Location (Lat, Long)</label>
+                            <input class="form-input" v-model="form.location" :disabled="!editing" placeholder="Latitude, Longitude">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Bundle / Devices</label>
+                            <input class="form-input" v-model="form.bundle" :disabled="!editing">
+                        </div>
+                    </div>
+                    <div class="form-group full" style="margin-bottom: 16px;">
+                        <label class="form-label">Installation Remark</label>
+                        <textarea class="form-input" v-model="form.installation_remark" :disabled="!editing" rows="2"></textarea>
+                    </div>
+
+                    <!-- Bottom Buttons (when editing) -->
+                    <div v-if="editing" style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+                        <button class="btn btn-cancel" @click="cancelEdit">Cancel</button>
+                        <button class="btn btn-reset" @click="resetForm">Reset</button>
+                        <button class="btn btn-primary" @click="saveCustomer">Save Changes</button>
+                    </div>
+                </div>
+
+                <!-- PACKAGES TAB -->
+                <div v-if="tab === 'packages'" style="padding: 24px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+                        <div class="info-row"><div class="info-label">Package</div><div class="info-value">{{ customer.package_name || '-' }}</div></div>
+                        <div class="info-row"><div class="info-label">Speed</div><div class="info-value">{{ customer.speed ? customer.speed + ' Mbps' : '-' }}</div></div>
+                        <div class="info-row"><div class="info-label">Price</div><div class="info-value">{{ customer.price ? money(customer.price) : '-' }}</div></div>
+                        <div class="info-row"><div class="info-label">Package Type</div><div class="info-value">{{ customer.package_type || '-' }}</div></div>
+                        <div class="info-row"><div class="info-label">Start Date</div><div class="info-value">{{ formatDate(customer.pkg_start) }}</div></div>
+                        <div class="info-row"><div class="info-label">End Date</div><div class="info-value">{{ formatDate(customer.pkg_end) }}</div></div>
+                        <div class="info-row"><div class="info-label">Expiry Date</div><div class="info-value" :style="{ color: isExpired(customer.expiry_date) ? '#ef4444' : '' }">{{ formatDate(customer.expiry_date) }}</div></div>
+                        <div class="info-row"><div class="info-label">Wallet Balance</div><div class="info-value" :style="{ color: customer.wallet_balance > 0 ? '#10b981' : '' }">{{ money(customer.wallet_balance) }}</div></div>
+                    </div>
+                </div>
+
+                <!-- HISTORY TAB -->
+                <div v-if="tab === 'history'" style="padding: 0;">
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead><tr style="border-bottom:1px solid #e2e8f0;">
+                            <th style="text-align:left;padding:10px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Date</th>
+                            <th style="text-align:left;padding:10px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Type</th>
+                            <th style="text-align:left;padding:10px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Status Change</th>
+                            <th style="text-align:left;padding:10px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Package Change</th>
+                            <th style="text-align:left;padding:10px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">By</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr v-for="h in history" :key="h.id" style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:10px 16px;font-size:12px;color:#64748b;">{{ formatDate(h.created_at) }}</td>
+                                <td style="padding:10px 16px;font-size:13px;color:#475569;font-weight:500;">{{ h.type }}</td>
+                                <td style="padding:10px 16px;font-size:12px;color:#64748b;"><template v-if="h.old_status_name||h.new_status_name">{{ h.old_status_name||'-' }} &rarr; {{ h.new_status_name||'-' }}</template><template v-else>-</template></td>
+                                <td style="padding:10px 16px;font-size:12px;color:#64748b;"><template v-if="h.old_package_name||h.new_package_name">{{ h.old_package_name||'-' }} &rarr; {{ h.new_package_name||'-' }}</template><template v-else>-</template></td>
+                                <td style="padding:10px 16px;font-size:12px;color:#64748b;">{{ h.actor_name||'-' }}</td>
+                            </tr>
+                            <tr v-if="history.length===0"><td colspan="5" style="padding:24px;text-align:center;color:#94a3b8;">No history</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- RADIUS TAB -->
+                <div v-if="tab === 'radius'" style="padding: 24px;">
+                    <div v-if="radiusLoading" style="color:#94a3b8;padding:12px;">Loading RADIUS data...</div>
+                    <div v-else-if="radius.status==='no_pppoe'" style="color:#94a3b8;padding:12px;">No PPPoE account configured</div>
+                    <template v-else>
+                        <div class="section-header" style="margin-top:0;">RADIUS DATA</div>
+                        <table style="width:100%;border-collapse:collapse;">
+                            <tbody>
+                                <tr style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;width:200px;font-weight:500;text-transform:uppercase;">PPPoE Account</td>
+                                    <td style="padding:12px 16px;font-size:14px;color:#1e293b;font-weight:600;">{{ radius.username }}</td>
+                                </tr>
+                                <tr v-if="radius.service_plan" style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Service Plan</td>
+                                    <td style="padding:12px 16px;font-size:14px;color:#1e293b;font-weight:600;">{{ radius.service_plan }}</td>
+                                </tr>
+                                <tr v-if="radius.account_status" style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Account Status</td>
+                                    <td style="padding:12px 16px;">
+                                        <span style="font-weight:600;" :style="{ color: radius.account_status === 'Active' ? '#10b981' : '#ef4444' }">{{ radius.account_status }}</span>
+                                        <span v-if="radius.account_status === 'Active'" style="display:inline-block;width:36px;height:20px;background:#10b981;border-radius:10px;vertical-align:middle;margin:0 8px;position:relative;">
+                                            <span style="position:absolute;right:2px;top:2px;width:16px;height:16px;background:white;border-radius:50%;"></span>
+                                        </span>
+                                        <span v-else style="display:inline-block;width:36px;height:20px;background:#cbd5e1;border-radius:10px;vertical-align:middle;margin:0 8px;position:relative;">
+                                            <span style="position:absolute;left:2px;top:2px;width:16px;height:16px;background:white;border-radius:50%;"></span>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr v-if="radius.registered_on" style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Registered On</td>
+                                    <td style="padding:12px 16px;font-size:14px;color:#1e293b;">{{ formatDate(radius.registered_on) }}</td>
+                                </tr>
+                                <tr v-if="radius.registered_by" style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Registered By</td>
+                                    <td style="padding:12px 16px;font-size:14px;color:#1e293b;">{{ radius.registered_by }}</td>
+                                </tr>
+                                <tr style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Current IP</td>
+                                    <td style="padding:12px 16px;font-size:14px;color:#3b82f6;font-weight:500;">{{ radius.current_ip || '-' }}</td>
+                                </tr>
+                                <tr style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Online Start Time</td>
+                                    <td style="padding:12px 16px;font-size:14px;color:#1e293b;">{{ radius.online_start_time ? formatDate(radius.online_start_time) : '-' }}</td>
+                                </tr>
+                                <tr v-if="radius.active_session_time" style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Active Session Time</td>
+                                    <td style="padding:12px 16px;font-size:14px;color:#1e293b;">{{ radius.active_session_time }}</td>
+                                </tr>
+                                <tr style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Last Logoff</td>
+                                    <td style="padding:12px 16px;font-size:14px;" :style="{ color: radius.is_online ? '#10b981' : '#64748b', fontStyle: radius.is_online ? 'italic' : 'normal' }">{{ radius.last_logoff || '-' }}</td>
+                                </tr>
+                                <tr v-if="radius.caller_id_mac" style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Caller ID (MAC)</td>
+                                    <td style="padding:12px 16px;font-size:14px;color:#1e293b;font-family:monospace;">{{ radius.caller_id_mac }}</td>
+                                </tr>
+                                <tr v-if="radius.expiration_date" style="border-bottom:1px solid #f1f5f9;">
+                                    <td style="padding:12px 16px;font-size:13px;color:#64748b;font-weight:500;text-transform:uppercase;">Expiration Date</td>
+                                    <td style="padding:12px 16px;font-size:14px;color:#1e293b;font-weight:600;">{{ formatDate(radius.expiration_date) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </template>
+                </div>
+
+                <!-- INVOICES & RECEIPTS TAB -->
+                <div v-if="tab === 'invoices' && currentUser && currentUser.role !== 'staff'" style="padding: 0;">
+                    <div style="padding:12px 16px;font-size:14px;font-weight:600;color:#1e293b;border-bottom:1px solid #e2e8f0;">Invoices</div>
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead><tr style="border-bottom:1px solid #e2e8f0;">
+                            <th style="text-align:left;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Bill #</th>
+                            <th style="text-align:left;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Period</th>
+                            <th style="text-align:left;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Issued</th>
+                            <th style="text-align:right;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Amount</th>
+                            <th style="text-align:left;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Type</th>
+                            <th style="text-align:center;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Slip</th>
+                            <th style="text-align:center;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Download</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr v-for="inv in invoicesData" :key="inv.id" style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:8px 16px;font-size:13px;color:#3b82f6;font-weight:500;">{{ inv.bill_number }}</td>
+                                <td style="padding:8px 16px;font-size:13px;color:#475569;">{{ inv.period_covered||'-' }}</td>
+                                <td style="padding:8px 16px;font-size:12px;color:#64748b;">{{ inv.date_issued }}</td>
+                                <td style="padding:8px 16px;font-size:13px;color:#1e293b;font-weight:600;text-align:right;">{{ inv.total_payable ? money(inv.total_payable) : '-' }}</td>
+                                <td style="padding:8px 16px;font-size:12px;color:#64748b;">{{ inv.type||'-' }}</td>
+                                <td style="padding:8px 16px;text-align:center;">
+                                    <a :href="API_BASE+'/api/invoices/'+inv.id+'/pdf'" target="_blank" style="color:#3b82f6;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                        Invoice
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr v-if="invoicesData.length===0"><td colspan="6" style="padding:20px;text-align:center;color:#94a3b8;">No invoices</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div style="padding:12px 16px;font-size:14px;font-weight:600;color:#1e293b;border-bottom:1px solid #e2e8f0;border-top:2px solid #e2e8f0;margin-top:8px;">Receipts</div>
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead><tr style="border-bottom:1px solid #e2e8f0;">
+                            <th style="text-align:left;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Receipt #</th>
+                            <th style="text-align:right;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Amount</th>
+                            <th style="text-align:left;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Date</th>
+                            <th style="text-align:left;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Channel</th>
+                            <th style="text-align:left;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Status</th>
+                            <th style="text-align:center;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Slip</th>
+                            <th style="text-align:center;padding:8px 16px;font-size:11px;color:#94a3b8;text-transform:uppercase;">Download</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr v-for="r in receiptsData" :key="r.id" style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:8px 16px;font-size:13px;color:#3b82f6;font-weight:500;">{{ r.receipt_number }}</td>
+                                <td style="padding:8px 16px;font-size:13px;color:#1e293b;font-weight:600;text-align:right;">{{ money(r.collected_amount) }}</td>
+                                <td style="padding:8px 16px;font-size:12px;color:#64748b;">{{ formatDate(r.receipt_date) }}</td>
+                                <td style="padding:8px 16px;font-size:12px;color:#64748b;">{{ r.payment_channel||'-' }}</td>
+                                <td style="padding:8px 16px;">
+                                    <span style="padding:2px 10px;border-radius:9999px;font-size:11px;font-weight:600;"
+                                          :style="{ background: r.status==='full_paid'?'#d1fae5':r.status==='over_paid'?'#dbeafe':'#fef3c7', color: r.status==='full_paid'?'#065f46':r.status==='over_paid'?'#1d4ed8':'#92400e' }">
+                                        {{ (r.status||'').toUpperCase().replace('_',' ') }}
+                                    </span>
+                                </td>
+                                <td style="padding:8px 16px;text-align:center;white-space:nowrap;">
+                                    <button v-if="r.voucher_url" @click="viewSlip(r.voucher_url)" style="background:none;border:none;cursor:pointer;color:#10b981;font-size:12px;display:inline-flex;align-items:center;gap:3px;">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>View
+                                    </button>
+                                    <button v-if="r.slip_id" @click="viewBotSlip(r.slip_id)" title="Customer-uploaded payment slip (Telegram)" style="background:none;border:none;cursor:pointer;color:#0ea5e9;font-size:12px;display:inline-flex;align-items:center;gap:3px;">
+                                        📷 Slip
+                                    </button>
+                                    <label v-if="!r.voucher_url && !r.slip_id" style="cursor:pointer;color:#94a3b8;font-size:12px;display:inline-flex;align-items:center;gap:3px;">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>Upload
+                                        <input type="file" style="display:none;" accept="image/*,.pdf" @change="uploadSlip(r.id, $event)">
+                                    </label>
+                                </td>
+                                <td style="padding:8px 16px;text-align:center;">
+                                    <a :href="API_BASE+'/api/receipts/'+r.id+'/pdf'" target="_blank" style="color:#3b82f6;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                        Receipt
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr v-if="receiptsData.length===0"><td colspan="7" style="padding:20px;text-align:center;color:#94a3b8;">No receipts</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </template>
+    <!-- Slip Lightbox -->
+    <div v-if="slipModal" @click.self="slipModal=null" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:9999;">
+        <div style="position:relative;max-width:90vw;max-height:90vh;">
+            <button @click="slipModal=null" style="position:absolute;top:-12px;right:-12px;background:#ef4444;color:white;border:none;border-radius:50%;width:28px;height:28px;font-size:18px;cursor:pointer;line-height:1;">&times;</button>
+            <img :src="slipModal" style="max-width:85vw;max-height:85vh;border-radius:8px;box-shadow:0 25px 60px rgba(0,0,0,0.5);" @error="slipImgError=true">
+            <p v-if="slipImgError" style="color:white;text-align:center;margin-top:8px;">Image could not be loaded.</p>
+            <a :href="slipModal" target="_blank" style="display:block;text-align:center;color:#93c5fd;font-size:12px;margin-top:8px;">Open full size ↗</a>
+        </div>
+    </div>
+    </div>
+</div>
+
+<script>
+const API_BASE = window.location.href.split('?')[0].replace(/customer-detail\/?$/, '').replace(/\/$/, '');
+const CUSTOMER_ID = new URLSearchParams(window.location.search).get('id');
+
+const { createApp } = Vue;
+createApp({
+    data() {
+        return {
+            API_BASE,
+            currentUser: null, customer: null, loadError: null,
+            tab: 'general', editing: false,
+            form: {}, originalForm: {},
+            lookups: { townships: [], packages: [], statuses: [], projects: [], subcoms: [], pops: [], popDevices: [], dnPorts: [], snPorts: [], staff: [] },
+            invoicesData: [], receiptsData: [], history: [],
+            slipModal: null, slipImgError: false,
+            radius: {}, radiusLoading: true,
+            saveMsg: '', saveOk: false
+        };
+    },
+    computed: {
+        filteredOLTs() { return this.lookups.popDevices.filter(d => !this.form.pop_id || d.pop_id == this.form.pop_id); },
+        filteredDNs() { return this.lookups.dnPorts.filter(d => !this.form.pop_device_id || d.pop_device_id == this.form.pop_device_id); },
+        filteredSNs() { return this.lookups.snPorts.filter(s => !this.form.dn_id || s.dn_id == this.form.dn_id); }
+    },
+    methods: {
+        money(n) { return (n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' MMK'; },
+        formatDate(d) { if (!d) return '-'; return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); },
+        formatDateTime(d) { if (!d) return '-'; const dt = new Date(d); return dt.toLocaleDateString('en-GB', { day:'2-digit',month:'short',year:'numeric' }) + ' ' + dt.toLocaleTimeString('en-GB', { hour:'2-digit',minute:'2-digit' }); },
+        formatBytes(b) { if (!b) return '0 B'; const u=['B','KB','MB','GB','TB']; let i=0,v=parseFloat(b); while(v>=1024&&i<u.length-1){v/=1024;i++;} return v.toFixed(1)+' '+u[i]; },
+        isExpired(d) { return d ? new Date(d) < new Date() : false; },
+        statusClass(n) { if(!n)return''; const l=n.toLowerCase(); return l==='active'?'status-active':l==='suspended'?'status-suspended':l==='expired'?'status-expired':l==='terminated'?'status-terminated':''; },
+        buildForm(c) {
+            // Get package_id from customer_packages join
+            const pkgId = c.pkg_active ? (this.lookups.packages.find(p => p.name === c.package_name) || {}).id : null;
+            return {
+                name: c.name, nrc: c.nrc, phone_1: c.phone_1, phone_2: c.phone_2, email: c.email,
+                address: c.address, location: c.location,
+                latitude: c.latitude, longitude: c.longitude,
+                township_id: c.township_id, project_id: c.project_id,
+                social_account: c.social_account, sale_channel: c.sale_channel,
+                order_date: c.order_date, status_id: c.status_id, sale_person_id: c.sale_person_id,
+                sale_remark: c.sale_remark, extra_bandwidth: c.extra_bandwidth,
+                foc: c.foc, foc_period: c.foc_period, customer_type: c.customer_type,
+                ftth_id: c.ftth_id, prefer_install_date: c.prefer_install_date,
+                installation_date: c.installation_date, service_activation_date: c.service_activation_date,
+                subcom_id: c.subcom_id, pop_id: c.pop_id, pop_device_id: c.pop_device_id,
+                dn_id: c.dn_id, sn_id: c.sn_id, splitter_no: c.splitter_no,
+                gpon_ontid: c.gpon_ontid, port_balance: c.port_balance, fiber_distance: c.fiber_distance,
+                bundle: c.bundle, onu_serial: c.onu_serial, onu_power: c.onu_power,
+                vlan: c.vlan, wlan_ssid: c.wlan_ssid, wlan_password: c.wlan_password,
+                pppoe_account: c.pppoe_account, pppoe_password: c.pppoe_password,
+                installation_remark: c.installation_remark, contract_term: c.contract_term,
+                advance_payment: c.advance_payment, advance_payment_day: c.advance_payment_day,
+                package_id: pkgId
+            };
+        },
+        startEdit() { this.editing = true; this.saveMsg = ''; },
+        cancelEdit() { this.form = JSON.parse(JSON.stringify(this.originalForm)); this.editing = false; this.saveMsg = ''; },
+        resetForm() { this.form = JSON.parse(JSON.stringify(this.originalForm)); },
+        async saveCustomer() {
+            try {
+                const r = await fetch(API_BASE + '/api/customers/' + CUSTOMER_ID, {
+                    method: 'PUT', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.form)
+                });
+                const data = await r.json();
+                if (r.ok) {
+                    this.saveMsg = 'Saved successfully!'; this.saveOk = true;
+                    this.editing = false;
+                    // Reload customer
+                    await this.loadCustomer();
+                    this.originalForm = JSON.parse(JSON.stringify(this.form));
+                    setTimeout(() => this.saveMsg = '', 3000);
+                } else {
+                    this.saveMsg = data.error || 'Failed to save'; this.saveOk = false;
+                }
+            } catch (e) { this.saveMsg = 'Network error'; this.saveOk = false; }
+        },
+        async switchTab(t) {
+            this.tab = t;
+            if (t === 'invoices' && this.invoicesData.length === 0) { this.loadInvoices(); this.loadReceipts(); }
+            if (t === 'history' && this.history.length === 0) this.loadHistory();
+            if (t === 'radius') this.loadRadius();
+        },
+        async loadCustomer() {
+            try {
+                const r = await fetch(API_BASE + '/api/customers/' + CUSTOMER_ID, { credentials: 'same-origin' });
+                if (!r.ok) { this.loadError = 'Customer not found'; return; }
+                this.customer = await r.json();
+                document.title = 'OSSBSS - ' + this.customer.name;
+                this.form = this.buildForm(this.customer);
+                this.originalForm = JSON.parse(JSON.stringify(this.form));
+            } catch (e) { this.loadError = 'Failed to load customer'; }
+        },
+        async loadLookups() {
+            try {
+                const r = await fetch(API_BASE + '/api/lookups', { credentials: 'same-origin' });
+                if (r.ok) this.lookups = await r.json();
+            } catch (e) {}
+        },
+        async loadInvoices() { try { const r = await fetch(API_BASE+'/api/customers/'+CUSTOMER_ID+'/invoices',{credentials:'same-origin'}); if(r.ok) this.invoicesData = await r.json(); } catch(e){} },
+        viewSlip(url) {
+            this.slipImgError = false;
+            this.slipModal = url.startsWith('http') ? url : window.location.origin + url;
+        },
+        viewBotSlip(slipId) {
+            this.slipImgError = false;
+            this.slipModal = API_BASE + '/api/slip-photo/' + slipId;
+        },
+        async uploadSlip(receiptId, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const fd = new FormData();
+            fd.append('slip', file);
+            try {
+                const r = await fetch('/api/receipts/' + receiptId + '/slip', { method: 'POST', body: fd });
+                const d = await r.json();
+                if (d.success) {
+                    const rec = this.receiptsData.find(x => x.id === receiptId);
+                    if (rec) rec.voucher_url = d.voucher_url;
+                    alert('Slip uploaded successfully');
+                } else { alert('Upload failed: ' + (d.error || 'unknown')); }
+            } catch(e) { alert('Upload error: ' + e.message); }
+        },
+        async loadReceipts() { try { const r = await fetch(API_BASE+'/api/customers/'+CUSTOMER_ID+'/receipts',{credentials:'same-origin'}); if(r.ok) this.receiptsData = await r.json(); } catch(e){} },
+        async loadHistory() { try { const r = await fetch(API_BASE+'/api/customers/'+CUSTOMER_ID+'/history',{credentials:'same-origin'}); if(r.ok) this.history = await r.json(); } catch(e){} },
+        async loadRadius() {
+            if (!this.customer || !this.customer.ftth_id) { this.radiusLoading = false; return; }
+            this.radiusLoading = true;
+            try { const r = await fetch(API_BASE+'/api/radius/status/'+encodeURIComponent(this.customer.ftth_id),{credentials:'same-origin'}); if(r.ok) this.radius = await r.json(); } catch(e){}
+            this.radiusLoading = false;
+        },
+        async checkAuth() {
+            try { const r = await fetch(API_BASE+'/api/auth/me',{credentials:'same-origin'}); if(!r.ok){window.location.href='./login';return;} this.currentUser = await r.json(); } catch{window.location.href='./login';}
+        },
+        async logout() { await fetch(API_BASE+'/api/auth/logout',{method:'POST',credentials:'same-origin'}); window.location.href='./login'; }
+    },
+    async mounted() {
+        if (!CUSTOMER_ID) { window.location.href = './customers'; return; }
+        await this.checkAuth();
+        await this.loadLookups();
+        await this.loadCustomer();
+    }
+}).mount('#app');
+</script>
+
+
+</body>
+</html>

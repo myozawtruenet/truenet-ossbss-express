@@ -1,0 +1,11 @@
+.env
+.env.*
+node_modules/
+storage/
+*.bak
+*.bak.*
+*.enc
+*.log
+.claude/
+_local_credentials.md
+public/vouchers/

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrueNET OSSBSS - Admin</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #f0f3f8; margin: 0; color: #1e293b; }
+        .sidebar { width: 220px; background: #1b2537; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; overflow-y: auto; }
+        .main-content { margin-left: 220px; padding: 24px 32px; min-height: 100vh; }
+        .sidebar-item { padding: 10px 20px; color: #8899aa; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all 0.15s; text-decoration: none; border-left: 3px solid transparent; }
+        .sidebar-item:hover { background: rgba(255,255,255,0.05); color: #cdd5e0; }
+        .sidebar-item.active { background: rgba(59,130,246,0.15); color: #60a5fa; border-left-color: #3b82f6; }
+        .sidebar-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+        .card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 10px 12px; font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 10px 12px; font-size: 13px; color: #475569; border-bottom: 1px solid #f1f5f9; }
+        tr:hover td { background: #f8fafc; }
+        .badge { padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+        .badge-green { background: #d1fae5; color: #065f46; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+        .btn { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-edit { background: #eff6ff; color: #2563eb; }
+        .btn-edit:hover { background: #dbeafe; }
+        .btn-del { background: #fef2f2; color: #dc2626; }
+        .btn-del:hover { background: #fee2e2; }
+        .btn-sm { padding: 4px 10px; font-size: 11px; }
+        input, select, textarea { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; color: #1e293b; background: white; outline: none; width: 100%; }
+        input:focus, select:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .form-group { margin-bottom: 12px; }
+        .form-label { font-size: 12px; color: #64748b; margin-bottom: 4px; display: block; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
+        .modal { background: white; border-radius: 12px; padding: 24px; width: 480px; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+        .page-btn { padding: 5px 10px; border: 1px solid #e2e8f0; border-radius: 4px; font-size: 12px; cursor: pointer; background: white; color: #64748b; }
+        .page-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+        .page-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+        .search-input { width: 280px; padding: 8px 12px; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div style="padding: 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <div style="color: white; font-size: 18px; font-weight: 700; letter-spacing: -0.5px;">
+                <span style="color: #3b82f6;">True</span>NET
+            </div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">Admin Panel</div>
+        </div>
+        <div style="padding: 8px 0;">
+            <a v-for="item in menuItems" :key="item.key" class="sidebar-item" :class="{ active: section === item.key }" @click.prevent="section = item.key; loadSection(item.key)">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" :d="item.icon"/></svg>
+                {{ item.label }}
+            </a>
+        </div>
+        <div style="padding: 12px 20px; border-top: 1px solid rgba(255,255,255,0.08);">
+            <a href="./" style="color: #64748b; font-size: 12px; text-decoration: none;">&larr; Back to Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- USER SETUP -->
+        <template v-if="section === 'users'">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <h2 style="font-size:20px;font-weight:700;color:#1e293b;margin:0;">User Setup</h2>
+                <button class="btn btn-primary" @click="openModal('user')">+ Add User</button>
+            </div>
+            <div class="card" style="padding:0;overflow:hidden;">
+                <table>
+                    <thead><tr><th>No.</th><th>Name</th><th>Phone</th><th>Role</th><th>Status</th><th>Last Login IP</th><th>Last Login Time</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        <tr v-for="(u, i) in staffUsers" :key="u.id">
+                            <td>{{ i + 1 }}</td>
+                            <td style="color:#1e293b;font-weight:500;">{{ u.name }}</td>
+                            <td>{{ u.phone || '-' }}</td>
+                            <td style="color:#f87171;">{{ u.role_name }}</td>
+                            <td><span class="badge" :class="u.disabled ? 'badge-red' : 'badge-green'">{{ u.disabled ? 'DISABLED' : 'ENABLED' }}</span></td>
+                            <td>{{ u.last_login_ip || '-' }}</td>
+                            <td>{{ u.last_login_time || '-' }}</td>
+                            <td><button class="btn btn-edit btn-sm" @click="editStaff(u)">Edit</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+
+        <!-- ROLE SETUP -->
+        <template v-if="section === 'roles'">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <h2 style="font-size:20px;font-weight:700;color:#1e293b;margin:0;">Role Setup</h2>
+            </div>
+            <div class="card" style="padding:0;overflow:hidden;">
+                <table>
+                    <thead><tr><th>ID</th><th>Name</th><th>Permissions</th></tr></thead>
+                    <tbody>
+                        <tr v-for="r in roles" :key="r.id">
+                            <td>{{ r.id }}</td>
+                            <td style="color:#1e293b;font-weight:500;">{{ r.name }}</td>
+                            <td style="font-size:11px;max-width:500px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                <span v-if="r.delete_customer" class="badge badge-green" style="margin-right:4px;">Del Cust</span>
+                                <span v-if="r.read_incident" class="badge badge-green" style="margin-right:4px;">Incidents</span>
+                                <span v-if="r.bill_generation" class="badge badge-green" style="margin-right:4px;">Billing</span>
+                                <span v-if="r.radius_write" class="badge badge-green" style="margin-right:4px;">RADIUS</span>
+                                <span v-if="r.system_setting" class="badge badge-green" style="margin-right:4px;">Settings</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+
+        <!-- GENERIC TABLE SECTIONS -->
+        <template v-if="['cities','townships','subcoms','pops','dn_ports','sn_ports','sla','packages','projects','statuses','templates','announcements'].includes(section)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <h2 style="font-size:20px;font-weight:700;color:#1e293b;margin:0;">{{ sectionTitle }}</h2>
+                <button class="btn btn-primary" @click="openModal(section)">+ Add</button>
+            </div>
+            <div class="card" style="padding:0;overflow:hidden;">
+                <table>
+                    <thead><tr><th v-for="col in tableCols" :key="col.key">{{ col.label }}</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        <tr v-for="row in tableData" :key="row.id">
+                            <td v-for="col in tableCols" :key="col.key" :style="col.style || ''">
+                                <template v-if="col.badge">
+                                    <span class="badge" :class="row[col.key] ? 'badge-green' : 'badge-red'">{{ row[col.key] ? 'Active' : 'Inactive' }}</span>
+                                </template>
+                                <template v-else>{{ row[col.key] != null ? row[col.key] : '-' }}</template>
+                            </td>
+                            <td>
+                                <button class="btn btn-edit btn-sm" @click="editRow(row)" style="margin-right:4px;">Edit</button>
+                                <button v-if="canDelete" class="btn btn-del btn-sm" @click="deleteRow(row)">Delete</button>
+                            </td>
+                        </tr>
+                        <tr v-if="tableData.length === 0"><td :colspan="tableCols.length + 1" style="text-align:center;padding:24px;color:#64748b;">No data</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+
+        <!-- CONFIG SECTIONS (single-row settings) -->
+        <template v-if="['sms_gateway','radius_config','billing_config','smtp','system_settings'].includes(section)">
+            <h2 style="font-size:20px;font-weight:700;color:#1e293b;margin-bottom:16px;">{{ sectionTitle }}</h2>
+            <div class="card">
+                <div v-if="configData" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div class="form-group" v-for="(val, key) in configData" :key="key" v-if="!['id','created_at','updated_at'].includes(key)">
+                        <label class="form-label">{{ key }}</label>
+                        <input v-model="configData[key]" :type="typeof val === 'number' ? 'number' : 'text'">
+                    </div>
+                </div>
+                <div v-else style="color:#64748b;padding:20px;text-align:center;">Loading...</div>
+                <div v-if="configData" style="margin-top:16px;text-align:right;">
+                    <button class="btn btn-primary" @click="saveConfig">Save Changes</button>
+                </div>
+            </div>
+        </template>
+
+        <!-- ACTIVITY LOG -->
+        <template v-if="section === 'activity_log'">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <h2 style="font-size:20px;font-weight:700;color:#1e293b;margin:0;">Activity Log</h2>
+                <input class="search-input" v-model="logSearch" @input="debounceLogSearch" placeholder="Search logs..." style="width:280px;">
+            </div>
+            <div class="card" style="padding:0;overflow:hidden;">
+                <table>
+                    <thead><tr><th>ID</th><th>Event</th><th>Description</th><th>Subject</th><th>Date</th></tr></thead>
+                    <tbody>
+                        <tr v-for="l in logData" :key="l.id">
+                            <td>{{ l.id }}</td>
+                            <td>{{ l.event || '-' }}</td>
+                            <td style="max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ l.description }}</td>
+                            <td style="font-size:11px;">{{ l.subject_type ? l.subject_type.split('\\').pop() : '-' }}</td>
+                            <td style="font-size:11px;">{{ l.created_at }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div v-if="logPages > 1" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid #334155;">
+                    <span style="font-size:12px;color:#64748b;">{{ logTotal.toLocaleString() }} entries</span>
+                    <div style="display:flex;gap:4px;">
+                        <button class="page-btn" :disabled="logPage<=1" @click="loadLogs(logPage-1)">&laquo;</button>
+                        <button class="page-btn active">{{ logPage }}</button>
+                        <button class="page-btn" :disabled="logPage>=logPages" @click="loadLogs(logPage+1)">&raquo;</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- DB BACKUP -->
+        <template v-if="section === 'db_backup'">
+            <h2 style="font-size:20px;font-weight:700;color:#1e293b;margin-bottom:16px;">Database Backup</h2>
+            <div class="card" style="padding:0;overflow:hidden;">
+                <table>
+                    <thead><tr><th>ID</th><th>Details</th><th>Created</th></tr></thead>
+                    <tbody>
+                        <tr v-for="b in backups" :key="b.id">
+                            <td>{{ b.id }}</td>
+                            <td style="font-size:12px;">{{ JSON.stringify(b).substring(0, 200) }}</td>
+                            <td>{{ b.created_at }}</td>
+                        </tr>
+                        <tr v-if="backups.length === 0"><td colspan="3" style="text-align:center;padding:24px;color:#64748b;">No backup records</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+    </div>
+
+    <!-- Modal -->
+    <div v-if="showModal" class="modal-overlay" @click.self="showModal=false">
+        <div class="modal">
+            <h3 style="font-size:16px;font-weight:600;color:#1e293b;margin-bottom:16px;">{{ modalTitle }}</h3>
+            <div v-for="f in modalFields" :key="f.key" class="form-group">
+                <label class="form-label">{{ f.label }}</label>
+                <select v-if="f.options" v-model="modalData[f.key]">
+                    <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+                <textarea v-else-if="f.type === 'textarea'" v-model="modalData[f.key]" rows="3"></textarea>
+                <input v-else v-model="modalData[f.key]" :type="f.type || 'text'">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+                <button class="btn" style="background:#f1f5f9;color:#64748b;" @click="showModal=false">Cancel</button>
+                <button class="btn btn-primary" @click="saveModal">{{ modalData.id ? 'Update' : 'Create' }}</button>
+            </div>
+            <div v-if="modalError" style="color:#f87171;font-size:13px;margin-top:8px;">{{ modalError }}</div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_BASE = window.location.href.split('?')[0].replace(/admin\/?$/, '').replace(/\/$/, '');
+
+const MENU = [
+    { key: 'users', label: 'USER SETUP', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
+    { key: 'roles', label: 'ROLE SETUP', icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' },
+    { key: 'cities', label: 'CITY SETUP', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
+    { key: 'townships', label: 'TOWNSHIP SETUP', icon: 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z' },
+    { key: 'subcoms', label: 'SUBCOM SETUP', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5' },
+    { key: 'pops', label: 'POP SETUP', icon: 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z' },
+    { key: 'dn_ports', label: 'DN SETUP', icon: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4' },
+    { key: 'sn_ports', label: 'SN SETUP', icon: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4' },
+    { key: 'sla', label: 'SLA SETUP', icon: 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138' },
+    { key: 'packages', label: 'PACKAGE SETUP', icon: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4' },
+    { key: 'projects', label: 'PROJECT SETUP', icon: 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z' },
+    { key: 'statuses', label: 'CUSTOMER STATUS', icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z' },
+    { key: 'templates', label: 'TEMPLATE', icon: 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6z' },
+    { key: 'announcements', label: 'ANNOUNCEMENT', icon: 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7' },
+    { key: 'sms_gateway', label: 'SMS GATEWAY', icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z' },
+    { key: 'radius_config', label: 'RADIUS CONFIG', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35' },
+    { key: 'billing_config', label: 'BILLING CONFIG', icon: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z' },
+    { key: 'smtp', label: 'SMTP SETTING', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+    { key: 'activity_log', label: 'ACTIVITY LOG', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01' },
+    { key: 'system_settings', label: 'SYSTEM SETTING', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z' },
+    { key: 'db_backup', label: 'DATABASE BACKUP', icon: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4' }
+];
+
+const TABLE_DEFS = {
+    cities: {
+        title: 'City Setup', endpoint: 'cities', canDelete: true,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'short_code', label: 'Short Code' }],
+        fields: [{ key: 'name', label: 'Name' }, { key: 'short_code', label: 'Short Code' }]
+    },
+    townships: {
+        title: 'Township Setup', endpoint: 'townships', canDelete: true,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'short_code', label: 'Code' }, { key: 'city_name', label: 'City' }],
+        fields: [{ key: 'name', label: 'Name' }, { key: 'short_code', label: 'Short Code' }, { key: 'city_id', label: 'City', options: [] }]
+    },
+    subcoms: {
+        title: 'Subcom Setup', endpoint: 'subcoms', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'contact_person', label: 'Contact' }, { key: 'phone', label: 'Phone' }, { key: 'disabled', label: 'Status', badge: true }],
+        fields: [{ key: 'name', label: 'Name' }, { key: 'rate', label: 'Rate' }, { key: 'contact_person', label: 'Contact Person' }, { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' }]
+    },
+    pops: {
+        title: 'POP Setup', endpoint: 'pops', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'site_name', label: 'Site Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'site_description', label: 'Description' }, { key: 'site_location', label: 'Location' }],
+        fields: [{ key: 'site_name', label: 'Site Name' }, { key: 'site_description', label: 'Description' }, { key: 'site_location', label: 'Location' }]
+    },
+    dn_ports: {
+        title: 'DN Setup', endpoint: 'dn-ports', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'pop_device_name', label: 'POP Device' }, { key: 'gpon_frame', label: 'Frame' }, { key: 'gpon_slot', label: 'Slot' }, { key: 'gpon_port', label: 'Port' }],
+        fields: [{ key: 'name', label: 'Name' }, { key: 'pop_device_id', label: 'POP Device ID', type: 'number' }, { key: 'gpon_frame', label: 'GPON Frame', type: 'number' }, { key: 'gpon_slot', label: 'GPON Slot', type: 'number' }, { key: 'gpon_port', label: 'GPON Port', type: 'number' }]
+    },
+    sn_ports: {
+        title: 'SN Setup', endpoint: 'sn-ports', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'port', label: 'Port' }, { key: 'dn_name', label: 'DN' }, { key: 'location', label: 'Location' }],
+        fields: [{ key: 'name', label: 'Name' }, { key: 'port', label: 'Port', type: 'number' }, { key: 'dn_id', label: 'DN ID', type: 'number' }, { key: 'description', label: 'Description' }, { key: 'location', label: 'Location' }]
+    },
+    sla: {
+        title: 'SLA Setup', endpoint: 'sla', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'percentage', label: 'Percentage', style: 'color:#1e293b;font-weight:500;' }],
+        fields: [{ key: 'percentage', label: 'Percentage' }]
+    },
+    packages: {
+        title: 'Package Setup', endpoint: 'packages', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'speed', label: 'Speed (Mbps)' }, { key: 'price', label: 'Price' }, { key: 'type', label: 'Type' }, { key: 'status', label: 'Active', badge: true }],
+        fields: [{ key: 'name', label: 'Name' }, { key: 'speed', label: 'Speed (Mbps)', type: 'number' }, { key: 'price', label: 'Price', type: 'number' }, { key: 'type', label: 'Type', options: [{value:'ftth',label:'FTTH'},{value:'b2b',label:'B2B'},{value:'dia',label:'DIA'},{value:'mpls',label:'MPLS'}] }, { key: 'contract_period', label: 'Contract (months)', type: 'number' }, { key: 'currency', label: 'Currency', options: [{value:'mmk',label:'MMK'},{value:'usd',label:'USD'},{value:'baht',label:'Baht'}] }, { key: 'status', label: 'Active', options: [{value:1,label:'Active'},{value:0,label:'Inactive'}] }]
+    },
+    projects: {
+        title: 'Project Setup', endpoint: 'projects', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }],
+        fields: [{ key: 'name', label: 'Name' }]
+    },
+    statuses: {
+        title: 'Customer Status', endpoint: 'statuses', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'color', label: 'Color' }, { key: 'type', label: 'Type' }],
+        fields: [{ key: 'name', label: 'Name' }, { key: 'color', label: 'Color' }, { key: 'type', label: 'Type' }]
+    },
+    templates: {
+        title: 'Templates', endpoint: 'templates', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'title', label: 'Title' }, { key: 'type', label: 'Type' }, { key: 'is_bulk', label: 'Bulk', badge: true }],
+        fields: [{ key: 'name', label: 'Name' }, { key: 'title', label: 'Title' }, { key: 'type', label: 'Type', options: [{value:'sms',label:'SMS'},{value:'email',label:'Email'}] }, { key: 'body', label: 'Body', type: 'textarea' }, { key: 'cc_email', label: 'CC Email' }]
+    },
+    announcements: {
+        title: 'Announcements', endpoint: 'announcements', canDelete: false,
+        cols: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name', style: 'color:#1e293b;font-weight:500;' }, { key: 'announcement_type', label: 'Type' }, { key: 'created_at', label: 'Created' }],
+        fields: [{ key: 'name', label: 'Name' }]
+    }
+};
+
+const CONFIG_DEFS = {
+    sms_gateway: { title: 'SMS Gateway', endpoint: 'sms-gateway' },
+    radius_config: { title: 'RADIUS Config', endpoint: 'radius-config' },
+    billing_config: { title: 'Billing Config', endpoint: 'billing-config' },
+    smtp: { title: 'SMTP Settings', endpoint: 'smtp' },
+    system_settings: { title: 'System Settings', endpoint: 'system-settings' }
+};
+
+const { createApp } = Vue;
+createApp({
+    data() {
+        return {
+            currentUser: null,
+            section: 'users',
+            menuItems: MENU,
+            staffUsers: [], roles: [], tableData: [], configData: null,
+            logData: [], logPage: 1, logPages: 0, logTotal: 0, logSearch: '', logTimeout: null,
+            backups: [],
+            showModal: false, modalTitle: '', modalFields: [], modalData: {}, modalError: '',
+            modalSection: '', citiesList: []
+        };
+    },
+    computed: {
+        sectionTitle() { return (TABLE_DEFS[this.section] || CONFIG_DEFS[this.section] || {}).title || this.section; },
+        tableCols() { return (TABLE_DEFS[this.section] || {}).cols || []; },
+        canDelete() { return (TABLE_DEFS[this.section] || {}).canDelete || false; }
+    },
+    methods: {
+        async api(path, opts) {
+            const r = await fetch(API_BASE + '/api/admin/' + path, { credentials: 'same-origin', ...opts });
+            return r;
+        },
+        async checkAuth() {
+            try {
+                const r = await fetch(API_BASE + '/api/auth/me', { credentials: 'same-origin' });
+                if (!r.ok) { window.location.href = './login'; return; }
+                this.currentUser = await r.json();
+            } catch { window.location.href = './login'; }
+        },
+        async loadSection(key) {
+            if (key === 'users') { this.loadStaff(); }
+            else if (key === 'roles') { this.loadRoles(); }
+            else if (TABLE_DEFS[key]) { this.loadTable(key); }
+            else if (CONFIG_DEFS[key]) { this.loadConfig(key); }
+            else if (key === 'activity_log') { this.loadLogs(1); }
+            else if (key === 'db_backup') { this.loadBackups(); }
+        },
+        async loadStaff() {
+            const r = await this.api('staff');
+            if (r.ok) this.staffUsers = await r.json();
+        },
+        async loadRoles() {
+            const r = await this.api('roles');
+            if (r.ok) this.roles = await r.json();
+        },
+        async loadTable(key) {
+            const def = TABLE_DEFS[key];
+            const r = await this.api(def.endpoint);
+            if (r.ok) {
+                const data = await r.json();
+                this.tableData = Array.isArray(data) ? data : (data.bundles || data);
+            }
+        },
+        async loadConfig(key) {
+            this.configData = null;
+            const def = CONFIG_DEFS[key];
+            const r = await this.api(def.endpoint);
+            if (r.ok) {
+                const data = await r.json();
+                this.configData = data.length > 0 ? { ...data[0] } : null;
+            }
+        },
+        async saveConfig() {
+            const def = CONFIG_DEFS[this.section];
+            const r = await this.api(def.endpoint + '/' + this.configData.id, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(this.configData)
+            });
+            if (r.ok) alert('Saved!');
+            else { const d = await r.json(); alert(d.error || 'Failed'); }
+        },
+        async loadLogs(page) {
+            this.logPage = page;
+            const params = new URLSearchParams({ page, limit: 50 });
+            if (this.logSearch) params.set('search', this.logSearch);
+            const r = await this.api('activity-log?' + params);
+            if (r.ok) {
+                const data = await r.json();
+                this.logData = data.logs; this.logTotal = data.total; this.logPages = data.pages;
+            }
+        },
+        debounceLogSearch() { clearTimeout(this.logTimeout); this.logTimeout = setTimeout(() => this.loadLogs(1), 400); },
+        async loadBackups() {
+            const r = await this.api('db-backup');
+            if (r.ok) this.backups = await r.json();
+        },
+        openModal(section) {
+            this.modalSection = section;
+            const def = TABLE_DEFS[section];
+            if (!def) return;
+            this.modalTitle = 'Add ' + def.title;
+            this.modalFields = def.fields.map(f => {
+                if (section === 'townships' && f.key === 'city_id') {
+                    return { ...f, options: this.citiesList.map(c => ({ value: c.id, label: c.name })) };
+                }
+                return f;
+            });
+            this.modalData = {};
+            this.modalError = '';
+            this.showModal = true;
+        },
+        editRow(row) {
+            const def = TABLE_DEFS[this.section];
+            if (!def) return;
+            this.modalSection = this.section;
+            this.modalTitle = 'Edit ' + def.title;
+            this.modalFields = def.fields.map(f => {
+                if (this.section === 'townships' && f.key === 'city_id') {
+                    return { ...f, options: this.citiesList.map(c => ({ value: c.id, label: c.name })) };
+                }
+                return f;
+            });
+            this.modalData = { ...row };
+            this.modalError = '';
+            this.showModal = true;
+        },
+        editStaff(u) {
+            this.modalSection = 'staff';
+            this.modalTitle = 'Edit Staff: ' + u.name;
+            this.modalFields = [
+                { key: 'name', label: 'Name' },
+                { key: 'email', label: 'Email' },
+                { key: 'phone', label: 'Phone' },
+                { key: 'role', label: 'Role', options: this.roles.map(r => ({ value: r.id, label: r.name })) },
+                { key: 'disabled', label: 'Status', options: [{ value: 0, label: 'Enabled' }, { value: 1, label: 'Disabled' }] }
+            ];
+            this.modalData = { ...u };
+            this.modalError = '';
+            if (this.roles.length === 0) this.loadRoles().then(() => {
+                this.modalFields[3].options = this.roles.map(r => ({ value: r.id, label: r.name }));
+            });
+            this.showModal = true;
+        },
+        async saveModal() {
+            this.modalError = '';
+            let endpoint, method;
+            if (this.modalSection === 'staff') {
+                endpoint = 'staff/' + this.modalData.id;
+                method = 'PUT';
+            } else {
+                const def = TABLE_DEFS[this.modalSection];
+                endpoint = def.endpoint + (this.modalData.id ? '/' + this.modalData.id : '');
+                method = this.modalData.id ? 'PUT' : 'POST';
+            }
+            const r = await this.api(endpoint, {
+                method, headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(this.modalData)
+            });
+            if (r.ok) {
+                this.showModal = false;
+                this.loadSection(this.section);
+            } else {
+                const d = await r.json();
+                this.modalError = d.error || 'Failed';
+            }
+        },
+        async deleteRow(row) {
+            if (!confirm('Delete this item?')) return;
+            const def = TABLE_DEFS[this.section];
+            const r = await this.api(def.endpoint + '/' + row.id, { method: 'DELETE' });
+            if (r.ok) this.loadSection(this.section);
+            else { const d = await r.json(); alert(d.error || 'Failed to delete'); }
+        }
+    },
+    async mounted() {
+        await this.checkAuth();
+        this.loadStaff();
+        // Preload cities for township dropdown
+        const cr = await this.api('cities');
+        if (cr.ok) this.citiesList = await cr.json();
+    }
+}).mount('#app');
+</script>
+</body>
+</html>

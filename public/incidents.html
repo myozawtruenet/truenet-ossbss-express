@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrueNET OSSBSS — NOC Tickets</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #f0f3f8; margin: 0; }
+        .sidebar { width: 240px; background: #1b2537; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; }
+        .main-content { margin-left: 240px; padding: 24px 32px; }
+        .sidebar-item { padding: 12px 24px; color: #8899aa; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.2s; border-left: 3px solid transparent; text-decoration: none; }
+        .sidebar-item:hover { background: rgba(255,255,255,0.05); color: #cdd5e0; }
+        .sidebar-item.active { background: rgba(59,130,246,0.15); color: #60a5fa; border-left-color: #3b82f6; }
+        .sidebar-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .kpi-card { background: white; border-radius: 12px; padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); position: relative; overflow: hidden; }
+        .kpi-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+        .kpi-card.red::after { background: #ef4444; }
+        .kpi-card.orange::after { background: #f97316; }
+        .kpi-card.blue::after { background: #3b82f6; }
+        .kpi-card.green::after { background: #10b981; }
+        .status-badge { padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; display: inline-block; }
+        .priority-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .table-row:hover { background: #f8fafc; cursor: pointer; }
+        .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: flex; align-items: center; justify-content: center; }
+        .modal-box { background: white; border-radius: 12px; padding: 28px; width: 600px; max-width: 96vw; max-height: 92vh; overflow-y: auto; }
+        input, select, textarea { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; width: 100%; font-size: 14px; outline: none; }
+        input:focus, select:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-green { background: #10b981; color: white; }
+        .btn-gray { background: #f1f5f9; color: #475569; }
+        .btn-gray:hover { background: #e2e8f0; }
+        .btn-red { background: #ef4444; color: white; }
+        .timeline-dot { width: 10px; height: 10px; border-radius: 50%; background: #3b82f6; flex-shrink: 0; margin-top: 4px; }
+        .timeline-line { width: 1px; background: #e2e8f0; flex: 1; min-height: 20px; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="sidebar">
+        <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <div style="color: white; font-size: 18px; font-weight: 700;"><span style="color: #3b82f6;">True</span>NET</div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">OSS/BSS Portal</div>
+        </div>
+        <div style="padding: 16px 0;">
+            <a href="./" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"/></svg>
+                Dashboard
+            </a>
+            <a href="./customers" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Customers
+            </a>
+            <a href="./billing" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                Billing
+            </a>
+            <a href="./incidents" class="sidebar-item active">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                NOC Tickets
+            </a>
+            <a href="./reports" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Reports
+            </a>
+            <a v-if="currentUser && currentUser.role === 'super_admin'" href="./admin" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Admin
+            </a>
+        </div>
+        <div style="position: absolute; bottom: 20px; left: 24px; right: 24px;">
+            <div v-if="currentUser" style="color: #cdd5e0; font-size: 12px; font-weight: 500;">{{ currentUser.name }}</div>
+            <div v-if="currentUser" style="color: #64748b; font-size: 10px; margin-top: 2px;">{{ currentUser.email }}</div>
+            <a v-if="currentUser" href="#" @click.prevent="logout" style="color: #ef4444; font-size: 11px; margin-top: 6px; display: block; text-decoration: none;">Logout</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- Header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+            <div>
+                <h1 style="font-size:22px;font-weight:700;color:#1e293b;margin:0;">NOC Tickets</h1>
+                <p style="color:#64748b;font-size:13px;margin:4px 0 0;">{{ stats.today_opened || 0 }} opened today</p>
+            </div>
+            <button class="btn btn-primary" @click="openCreate">+ New Ticket</button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;margin-bottom:24px;">
+            <div class="kpi-card red">
+                <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">🔴 Critical</div>
+                <div style="font-size:26px;font-weight:700;color:#1e293b;margin-top:6px;">{{ getPriorityCount('critical') }}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px;">open</div>
+            </div>
+            <div class="kpi-card orange">
+                <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">🟠 High</div>
+                <div style="font-size:26px;font-weight:700;color:#1e293b;margin-top:6px;">{{ getPriorityCount('high') }}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px;">open</div>
+            </div>
+            <div class="kpi-card blue">
+                <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">🟡 Normal</div>
+                <div style="font-size:26px;font-weight:700;color:#1e293b;margin-top:6px;">{{ getPriorityCount('normal') }}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px;">open</div>
+            </div>
+            <div class="kpi-card green">
+                <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Resolved</div>
+                <div style="font-size:26px;font-weight:700;color:#1e293b;margin-top:6px;">{{ getStatusCount(3) }}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px;">total</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div style="background:white;border-radius:12px;padding:16px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.06);display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+            <input v-model="search" @input="onSearch" placeholder="Search ticket code, customer, FTTH ID..." style="width:280px;" />
+            <select v-model="filterStatus" @change="page=1;loadData()" style="width:130px;">
+                <option value="">All Status</option>
+                <option value="1">Open</option>
+                <option value="2">In Progress</option>
+                <option value="3">Resolved</option>
+                <option value="4">On Hold</option>
+                <option value="5">Escalated</option>
+                <option value="6">Cancelled</option>
+            </select>
+            <select v-model="filterPriority" @change="page=1;loadData()" style="width:120px;">
+                <option value="">All Priority</option>
+                <option value="critical">🔴 Critical</option>
+                <option value="high">🟠 High</option>
+                <option value="normal">🟡 Normal</option>
+                <option value="low">🟢 Low</option>
+            </select>
+            <select v-model="filterType" @change="page=1;loadData()" style="width:160px;">
+                <option value="">All Types</option>
+                <option value="service_complaint">Service Complaint</option>
+                <option value="onsite_complaint">Onsite Complaint</option>
+                <option value="technical_complaint">Technical</option>
+                <option value="plan_change">Plan Change</option>
+                <option value="port_down">Port Down</option>
+                <option value="termination">Termination</option>
+            </select>
+            <span style="color:#64748b;font-size:13px;margin-left:auto;">{{ total }} tickets</span>
+        </div>
+
+        <!-- Tickets Table -->
+        <div style="background:white;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.06);overflow:hidden;">
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;">
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Ticket</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Customer</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Type / Topic</th>
+                        <th style="text-align:center;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Priority</th>
+                        <th style="text-align:center;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Status</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Incharge</th>
+                        <th style="text-align:left;padding:12px 16px;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px;">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-if="loading"><td colspan="7" style="text-align:center;padding:40px;color:#94a3b8;">Loading...</td></tr>
+                    <tr v-else-if="rows.length===0"><td colspan="7" style="text-align:center;padding:40px;color:#94a3b8;">No tickets found</td></tr>
+                    <tr v-for="t in rows" :key="t.id" class="table-row" style="border-bottom:1px solid #f1f5f9;" @click="openDetail(t.id)">
+                        <td style="padding:12px 16px;">
+                            <div style="font-size:13px;font-weight:600;color:#3b82f6;">{{ t.code }}</div>
+                        </td>
+                        <td style="padding:12px 16px;">
+                            <div style="font-size:13px;font-weight:500;color:#1e293b;">{{ t.customer_name }}</div>
+                            <div style="font-size:11px;color:#94a3b8;">{{ t.ftth_id }} · {{ t.phone_1 }}</div>
+                        </td>
+                        <td style="padding:12px 16px;">
+                            <div style="font-size:13px;color:#475569;">{{ fmtType(t.type) }}</div>
+                            <div v-if="t.topic" style="font-size:11px;color:#94a3b8;">{{ t.topic.replace(/_/g,' ') }}</div>
+                        </td>
+                        <td style="padding:12px 16px;text-align:center;">
+                            <span :class="priorityClass(t.priority)" class="status-badge">{{ priorityEmoji(t.priority) }} {{ t.priority }}</span>
+                        </td>
+                        <td style="padding:12px 16px;text-align:center;">
+                            <span :class="statusClass(t.status)" class="status-badge">{{ statusName(t.status) }}</span>
+                        </td>
+                        <td style="padding:12px 16px;font-size:12px;color:#475569;">{{ t.incharge_name || '—' }}</td>
+                        <td style="padding:12px 16px;font-size:12px;color:#64748b;">{{ t.date }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f1f5f9;">
+                <span style="font-size:13px;color:#64748b;">Page {{ page }} of {{ Math.ceil(total/limit) || 1 }}</span>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn btn-gray" :disabled="page<=1" @click="page--;loadData()">Prev</button>
+                    <button class="btn btn-gray" :disabled="page>=Math.ceil(total/limit)" @click="page++;loadData()">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Ticket Modal -->
+    <div v-if="showCreate" class="modal-bg" @click.self="showCreate=false">
+        <div class="modal-box">
+            <h3 style="font-size:16px;font-weight:600;color:#1e293b;margin:0 0 20px;">Create New Ticket</h3>
+            <div v-if="createMsg" :style="createMsg.ok?'color:#10b981':'color:#ef4444'" style="margin-bottom:12px;font-size:13px;padding:10px;border-radius:8px;background:#f8fafc;">{{ createMsg.text }}</div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+                <div>
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Customer FTTH ID *</label>
+                    <input v-model="form.ftth_id" placeholder="e.g. TF11100001" @blur="lookupCustomer" />
+                    <div v-if="foundCustomer" style="margin-top:6px;padding:8px 12px;background:#f0fdf4;border-radius:8px;font-size:12px;color:#059669;">
+                        {{ foundCustomer.name }} · {{ foundCustomer.ftth_id }}
+                    </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div>
+                        <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Priority *</label>
+                        <select v-model="form.priority">
+                            <option value="normal">🟡 Normal</option>
+                            <option value="high">🟠 High</option>
+                            <option value="critical">🔴 Critical</option>
+                            <option value="low">🟢 Low</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Type *</label>
+                        <select v-model="form.type">
+                            <option value="service_complaint">Service Complaint</option>
+                            <option value="onsite_complaint">Onsite Complaint</option>
+                            <option value="technical_complaint">Technical</option>
+                            <option value="plan_change">Plan Change</option>
+                            <option value="port_down">Port Down</option>
+                            <option value="termination">Termination</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Topic</label>
+                    <select v-model="form.topic">
+                        <option value="">-- None --</option>
+                        <option value="los_redlight">LOS Red Light</option>
+                        <option value="no_internet">No Internet</option>
+                        <option value="slow_performance">Slow Performance</option>
+                        <option value="onu_issue">ONU Issue</option>
+                        <option value="home_router_issue">Home Router Issue</option>
+                        <option value="wifi_issue">WiFi Issue</option>
+                        <option value="dn_down">DN Down</option>
+                        <option value="sn_down">SN Down</option>
+                        <option value="port_down">Port Down</option>
+                        <option value="high_loss">High Loss</option>
+                        <option value="pon_blinking">PON Blinking</option>
+                        <option value="maintenance">Maintenance</option>
+                        <option value="relocation">Relocation</option>
+                        <option value="coverage_issue">Coverage Issue</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Incharge *</label>
+                    <select v-model="form.incharge_id">
+                        <option value="">-- Select Staff --</option>
+                        <option v-for="s in staff" :key="s.id" :value="s.id">{{ s.name }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:500;color:#475569;display:block;margin-bottom:4px;">Description</label>
+                    <textarea v-model="form.description" rows="3" placeholder="Describe the issue..."></textarea>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:20px;justify-content:flex-end;">
+                <button class="btn btn-gray" @click="showCreate=false;createMsg=null">Cancel</button>
+                <button class="btn btn-primary" @click="submitCreate" :disabled="createLoading">{{ createLoading ? 'Creating...' : 'Create Ticket' }}</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ticket Detail Modal -->
+    <div v-if="detail" class="modal-bg" @click.self="detail=null">
+        <div class="modal-box" style="width:680px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
+                <div>
+                    <div style="font-size:18px;font-weight:700;color:#3b82f6;">{{ detail.code }}</div>
+                    <div style="font-size:13px;color:#475569;margin-top:4px;">
+                        {{ fmtType(detail.type) }} <span v-if="detail.topic">· {{ detail.topic.replace(/_/g,' ') }}</span>
+                    </div>
+                </div>
+                <button @click="detail=null" style="background:none;border:none;font-size:20px;cursor:pointer;color:#94a3b8;">✕</button>
+            </div>
+
+            <!-- Customer + Status row -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                <div style="background:#f8fafc;border-radius:10px;padding:14px;">
+                    <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;margin-bottom:6px;">Customer</div>
+                    <div style="font-size:14px;font-weight:600;color:#1e293b;">{{ detail.customer_name }}</div>
+                    <div style="font-size:12px;color:#64748b;">{{ detail.ftth_id }}</div>
+                    <div style="font-size:12px;color:#64748b;">{{ detail.phone_1 }}</div>
+                </div>
+                <div style="background:#f8fafc;border-radius:10px;padding:14px;">
+                    <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;margin-bottom:6px;">Details</div>
+                    <div style="display:flex;gap:6px;margin-bottom:4px;">
+                        <span :class="priorityClass(detail.priority)" class="status-badge">{{ priorityEmoji(detail.priority) }} {{ detail.priority }}</span>
+                        <span :class="statusClass(detail.status)" class="status-badge">{{ statusName(detail.status) }}</span>
+                    </div>
+                    <div style="font-size:12px;color:#64748b;margin-top:4px;">Incharge: {{ detail.incharge_name || '—' }}</div>
+                    <div style="font-size:12px;color:#64748b;">Created: {{ detail.date }}</div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div v-if="detail.description" style="background:#fffbeb;border-radius:10px;padding:14px;margin-bottom:16px;">
+                <div style="font-size:11px;color:#92400e;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Description</div>
+                <div style="font-size:13px;color:#1e293b;">{{ detail.description }}</div>
+            </div>
+
+            <!-- Update Status Row -->
+            <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+                <select v-model="updateStatus" style="width:140px;font-size:13px;">
+                    <option value="">Update Status</option>
+                    <option value="1">Open</option>
+                    <option value="2">In Progress</option>
+                    <option value="3">Resolved</option>
+                    <option value="4">On Hold</option>
+                    <option value="5">Escalated</option>
+                    <option value="6">Cancelled</option>
+                </select>
+                <button v-if="updateStatus" class="btn btn-primary" style="padding:7px 14px;" @click="doUpdate">Update</button>
+            </div>
+
+            <!-- Comment box -->
+            <div style="display:flex;gap:10px;margin-bottom:20px;">
+                <input v-model="commentText" placeholder="Add a comment..." style="flex:1;" @keydown.enter="doComment" />
+                <button class="btn btn-gray" @click="doComment" :disabled="!commentText">Comment</button>
+            </div>
+
+            <!-- History Timeline -->
+            <div style="font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Activity Timeline</div>
+            <div style="max-height:280px;overflow-y:auto;">
+                <div v-for="(h, i) in detail.history" :key="h.id" style="display:flex;gap:12px;margin-bottom:12px;">
+                    <div style="display:flex;flex-direction:column;align-items:center;">
+                        <div class="timeline-dot"></div>
+                        <div v-if="i < detail.history.length-1" class="timeline-line"></div>
+                    </div>
+                    <div style="flex:1;padding-bottom:4px;">
+                        <div style="font-size:13px;color:#1e293b;">{{ h.action }}</div>
+                        <div style="font-size:11px;color:#94a3b8;margin-top:2px;">{{ h.actor_name || 'System' }} · {{ fmtDate(h.datetime) }}</div>
+                    </div>
+                </div>
+                <div v-if="!detail.history || detail.history.length===0" style="color:#94a3b8;font-size:13px;padding:10px 0;">No activity yet.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp } = Vue;
+createApp({
+    data() {
+        return {
+            currentUser: null,
+            rows: [], total: 0, page: 1, limit: 50, loading: false,
+            search: '', filterStatus: '', filterPriority: '', filterType: '',
+            stats: { by_status: [], by_priority: [], today_opened: 0 },
+            staff: [],
+            showCreate: false,
+            form: { ftth_id:'', priority:'normal', type:'service_complaint', topic:'', incharge_id:'', description:'' },
+            foundCustomer: null,
+            createLoading: false, createMsg: null,
+            detail: null,
+            updateStatus: '',
+            commentText: '',
+            searchTimer: null
+        };
+    },
+    async mounted() {
+        const me = await fetch('/api/auth/me').then(r => r.json());
+        if (me.error) { location.href = '/login'; return; }
+        this.currentUser = me;
+        const s = await fetch('/api/admin/staff').then(r => r.json());
+        this.staff = s || [];
+        this.loadStats();
+        this.loadData();
+    },
+    methods: {
+        async loadStats() {
+            const d = await fetch('/api/incidents/stats').then(r => r.json());
+            this.stats = d;
+        },
+        async loadData() {
+            this.loading = true;
+            const q = new URLSearchParams({ page: this.page, limit: this.limit, search: this.search, status: this.filterStatus, priority: this.filterPriority, type: this.filterType });
+            const d = await fetch('/api/incidents?' + q).then(r => r.json());
+            this.rows = d.data || [];
+            this.total = d.total || 0;
+            this.loading = false;
+        },
+        onSearch() {
+            clearTimeout(this.searchTimer);
+            this.searchTimer = setTimeout(() => { this.page = 1; this.loadData(); }, 350);
+        },
+        async lookupCustomer() {
+            if (!this.form.ftth_id) return;
+            const d = await fetch('/api/customers?search=' + encodeURIComponent(this.form.ftth_id) + '&limit=1').then(r => r.json());
+            this.foundCustomer = (d.data && d.data.length > 0) ? d.data[0] : null;
+            if (this.foundCustomer) this.form.customer_id = this.foundCustomer.id;
+        },
+        openCreate() {
+            this.form = { ftth_id:'', customer_id:'', priority:'normal', type:'service_complaint', topic:'', incharge_id:'', description:'' };
+            this.foundCustomer = null; this.createMsg = null;
+            this.showCreate = true;
+        },
+        async submitCreate() {
+            if (!this.form.customer_id || !this.form.incharge_id) {
+                this.createMsg = { ok: false, text: 'Please enter a valid FTTH ID and select incharge staff.' }; return;
+            }
+            this.createLoading = true; this.createMsg = null;
+            const r = await fetch('/api/incidents', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ customer_id: this.form.customer_id, priority: this.form.priority, type: this.form.type, topic: this.form.topic, description: this.form.description, incharge_id: this.form.incharge_id })
+            }).then(r => r.json());
+            this.createLoading = false;
+            if (r.success) {
+                this.createMsg = { ok: true, text: 'Ticket created: ' + r.code };
+                this.loadData(); this.loadStats();
+                setTimeout(() => { this.showCreate = false; this.createMsg = null; }, 1800);
+            } else {
+                this.createMsg = { ok: false, text: r.error || 'Failed' };
+            }
+        },
+        async openDetail(id) {
+            const d = await fetch('/api/incidents/' + id).then(r => r.json());
+            this.detail = d;
+            this.updateStatus = '';
+            this.commentText = '';
+        },
+        async doUpdate() {
+            if (!this.updateStatus) return;
+            await fetch('/api/incidents/' + this.detail.id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: parseInt(this.updateStatus) })
+            });
+            await this.openDetail(this.detail.id);
+            this.loadData(); this.loadStats();
+            this.updateStatus = '';
+        },
+        async doComment() {
+            if (!this.commentText) return;
+            await fetch('/api/incidents/' + this.detail.id + '/comment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ comment: this.commentText })
+            });
+            this.commentText = '';
+            await this.openDetail(this.detail.id);
+        },
+        logout() { fetch('/api/auth/logout', { method: 'POST' }).then(() => location.href = '/login'); },
+        getPriorityCount(p) { return (this.stats.by_priority || []).find(x => x.priority === p)?.cnt || 0; },
+        getStatusCount(s) { return (this.stats.by_status || []).find(x => x.status == s)?.cnt || 0; },
+        fmtType(t) { const m = { service_complaint:'Service Complaint', onsite_complaint:'Onsite', technical_complaint:'Technical', plan_change:'Plan Change', port_down:'Port Down', termination:'Termination', complaint:'Complaint', default:'Default' }; return m[t] || t || '—'; },
+        fmtDate(d) { return d ? new Date(d).toLocaleString('en-GB', { dateStyle:'short', timeStyle:'short' }) : '-'; },
+        priorityEmoji(p) { return { critical:'🔴', high:'🟠', normal:'🟡', low:'🟢' }[p] || ''; },
+        priorityClass(p) { return { critical:'bg-red-100 text-red-700', high:'bg-orange-100 text-orange-700', normal:'bg-yellow-100 text-yellow-700', low:'bg-green-100 text-green-700' }[p] || 'bg-gray-100 text-gray-500'; },
+        statusName(s) { return { 1:'Open', 2:'In Progress', 3:'Resolved', 4:'On Hold', 5:'Escalated', 6:'Cancelled' }[s] || s; },
+        statusClass(s) {
+            if (s == 1) return 'bg-blue-100 text-blue-700';
+            if (s == 2) return 'bg-indigo-100 text-indigo-700';
+            if (s == 3) return 'bg-green-100 text-green-700';
+            if (s == 4) return 'bg-yellow-100 text-yellow-700';
+            if (s == 5) return 'bg-red-100 text-red-700';
+            return 'bg-gray-100 text-gray-500';
+        }
+    }
+}).mount('#app');
+</script>
+</body>
+</html>

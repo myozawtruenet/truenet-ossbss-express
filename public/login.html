@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrueNET OSSBSS - Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        * { font-family: 'Inter', sans-serif; margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #1b2537; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .login-card { background: white; border-radius: 16px; padding: 48px; width: 420px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .logo { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+        .logo span { color: #3b82f6; }
+        .error { background: #fef2f2; color: #dc2626; padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; }
+        .info { color: #94a3b8; font-size: 12px; margin-top: 24px; }
+        #g_id_onload, .g_id_signin { display: flex; justify-content: center; }
+        .pw-form { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; text-align: left; }
+        .pw-form label { font-size: 12px; color: #475569; font-weight: 500; }
+        .pw-form input { padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; transition: border .15s; }
+        .pw-form input:focus { border-color: #3b82f6; }
+        .pw-form button { background: #3b82f6; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s; }
+        .pw-form button:hover { background: #2563eb; }
+        .pw-form button:disabled { opacity: .6; cursor: not-allowed; }
+        .divider { display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+        .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="logo"><span>True</span>NET</div>
+        <div style="color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 32px;">OSS/BSS Portal</div>
+
+        <div id="error-msg" class="error"></div>
+
+        <div id="g_id_onload"
+            data-client_id="594090737100-7p451poob745jcovnarntilv41ig845p.apps.googleusercontent.com"
+            data-callback="handleCredentialResponse"
+            data-auto_prompt="false">
+        </div>
+        <div class="g_id_signin"
+            data-type="standard"
+            data-size="large"
+            data-theme="outline"
+            data-text="sign_in_with"
+            data-shape="rectangular"
+            data-width="320"
+            data-logo_alignment="center">
+        </div>
+
+        <div class="divider">Or sign in with email</div>
+
+        <form class="pw-form" id="pw-form" autocomplete="on">
+            <label for="pw-email">Email</label>
+            <input id="pw-email" name="email" type="email" autocomplete="username" required>
+            <label for="pw-password">Password</label>
+            <input id="pw-password" name="password" type="password" autocomplete="current-password" required>
+            <button type="submit" id="pw-submit">Sign in</button>
+        </form>
+
+        <div class="info">Only authorized accounts can access this portal.</div>
+    </div>
+
+    <script>
+        const API = window.location.href.split('?')[0].replace(/login\/?$/, '');
+        const errorEl = document.getElementById('error-msg');
+
+        function showError(msg) {
+            errorEl.textContent = msg;
+            errorEl.style.display = 'block';
+        }
+
+        fetch(API + 'api/auth/me', { credentials: 'same-origin' })
+            .then(r => { if (r.ok) window.location.href = './'; });
+
+        function handleCredentialResponse(response) {
+            errorEl.style.display = 'none';
+            fetch(API + 'api/auth/google', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ credential: response.credential })
+            })
+            .then(r => r.json().then(data => ({ ok: r.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok) window.location.href = './';
+                else showError(data.error || 'Login failed');
+            })
+            .catch(() => showError('Network error. Please try again.'));
+        }
+
+        document.getElementById('pw-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            errorEl.style.display = 'none';
+            const btn = document.getElementById('pw-submit');
+            btn.disabled = true; btn.textContent = 'Signing in...';
+            const email = document.getElementById('pw-email').value.trim();
+            const password = document.getElementById('pw-password').value;
+
+            fetch(API + 'api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ email, password })
+            })
+            .then(r => r.json().then(data => ({ ok: r.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok) window.location.href = './';
+                else { showError(data.error || 'Login failed'); btn.disabled = false; btn.textContent = 'Sign in'; }
+            })
+            .catch(() => { showError('Network error. Please try again.'); btn.disabled = false; btn.textContent = 'Sign in'; });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrueNET OSSBSS - Customers</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #f0f3f8; margin: 0; }
+        .sidebar { width: 240px; background: #1b2537; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; }
+        .main-content { margin-left: 240px; padding: 24px 32px; }
+        .sidebar-item { padding: 12px 24px; color: #8899aa; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.2s; border-left: 3px solid transparent; text-decoration: none; }
+        .sidebar-item:hover { background: rgba(255,255,255,0.05); color: #cdd5e0; }
+        .sidebar-item.active { background: rgba(59,130,246,0.15); color: #60a5fa; border-left-color: #3b82f6; }
+        .sidebar-item.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+        .sidebar-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        .table-row { cursor: pointer; transition: background 0.15s; }
+        .table-row:hover { background: #f8fafc; }
+        .status-badge { padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; display: inline-block; }
+        .status-active { background: #d1fae5; color: #065f46; }
+        .status-suspended { background: #fef3c7; color: #92400e; }
+        .status-expired { background: #fee2e2; color: #991b1b; }
+        .status-terminated { background: #f1f5f9; color: #475569; }
+        .filter-select { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; color: #475569; background: white; outline: none; }
+        .filter-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .search-input { padding: 8px 12px 8px 36px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; color: #475569; width: 300px; outline: none; }
+        .search-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .page-btn { padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; cursor: pointer; background: white; color: #475569; }
+        .page-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+        .page-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+        .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <div style="color: white; font-size: 18px; font-weight: 700; letter-spacing: -0.5px;">
+                <span style="color: #3b82f6;">True</span>NET
+            </div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;">OSS/BSS Portal</div>
+        </div>
+        <div style="padding: 16px 0;">
+            <a href="./" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4"/></svg>
+                Dashboard
+            </a>
+            <a href="./customers" class="sidebar-item active">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Customers
+            </a>
+            <a href="./billing" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                Billing
+            </a>
+            <a href="./incidents" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                NOC Tickets
+            </a>
+            <a href="./reports" class="sidebar-item">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Reports
+            </a>
+        </div>
+        <div style="position: absolute; bottom: 20px; left: 24px; right: 24px;">
+            <div v-if="currentUser" style="color: #cdd5e0; font-size: 12px; font-weight: 500;">{{ currentUser.name }}</div>
+            <div v-if="currentUser" style="color: #64748b; font-size: 10px; margin-top: 2px;">{{ currentUser.email }}</div>
+            <a v-if="currentUser" href="#" @click.prevent="logout" style="color: #ef4444; font-size: 11px; margin-top: 6px; display: block; text-decoration: none;">Logout</a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+                <h1 style="font-size: 24px; font-weight: 700; color: #1e293b; margin: 0;">Customers</h1>
+                <p style="color: #94a3b8; font-size: 13px; margin: 4px 0 0;">{{ total.toLocaleString() }} customers found</p>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                <div style="position: relative;">
+                    <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #94a3b8;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input class="search-input" v-model="search" @input="debounceSearch" placeholder="Search name, phone, FTTH ID...">
+                </div>
+                <select class="filter-select" v-model="statusFilter" @change="loadCustomers(1)">
+                    <option value="">All Status</option>
+                    <option value="2">Active</option>
+                    <option value="3">Suspended</option>
+                    <option value="7">Expired</option>
+                    <option value="4">Terminated</option>
+                    <option value="1">Installation Request</option>
+                </select>
+                <select class="filter-select" v-model="townshipFilter" @change="loadCustomers(1)">
+                    <option value="">All Townships</option>
+                    <option v-for="t in townships" :key="t.id" :value="t.id">{{ t.name }}</option>
+                </select>
+                <button v-if="search || statusFilter || townshipFilter" @click="clearFilters" style="padding: 8px 16px; background: #f1f5f9; border: none; border-radius: 8px; font-size: 13px; color: #64748b; cursor: pointer;">Clear</button>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="card" style="padding: 0; overflow: hidden;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #e2e8f0;">
+                        <th style="text-align: left; padding: 12px 16px; font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">FTTH ID</th>
+                        <th style="text-align: left; padding: 12px 16px; font-size: 11px; color: #94a3b8; text-transform: uppercase;">Name</th>
+                        <th style="text-align: left; padding: 12px 16px; font-size: 11px; color: #94a3b8; text-transform: uppercase;">Phone</th>
+                        <th style="text-align: left; padding: 12px 16px; font-size: 11px; color: #94a3b8; text-transform: uppercase;">Township</th>
+                        <th style="text-align: left; padding: 12px 16px; font-size: 11px; color: #94a3b8; text-transform: uppercase;">Package</th>
+                        <th style="text-align: left; padding: 12px 16px; font-size: 11px; color: #94a3b8; text-transform: uppercase;">Status</th>
+                        <th style="text-align: left; padding: 12px 16px; font-size: 11px; color: #94a3b8; text-transform: uppercase;">Expiry</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="c in customers" :key="c.id" class="table-row" @click="openCustomer(c.id)" style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding: 10px 16px; font-size: 13px; color: #3b82f6; font-weight: 600;">{{ c.ftth_id }}</td>
+                        <td style="padding: 10px 16px; font-size: 13px; color: #1e293b; font-weight: 500;">{{ c.name }}</td>
+                        <td style="padding: 10px 16px; font-size: 13px; color: #64748b;">{{ c.phone_1 || '-' }}</td>
+                        <td style="padding: 10px 16px; font-size: 13px; color: #64748b;">{{ c.township_name || '-' }}</td>
+                        <td style="padding: 10px 16px; font-size: 13px; color: #475569;">{{ c.package_name || '-' }}</td>
+                        <td style="padding: 10px 16px;">
+                            <span class="status-badge" :class="statusClass(c.status_name)">{{ c.status_name }}</span>
+                        </td>
+                        <td style="padding: 10px 16px; font-size: 12px;" :style="{ color: isExpired(c.expiry_date) ? '#ef4444' : '#64748b' }">{{ formatDate(c.expiry_date) }}</td>
+                    </tr>
+                    <tr v-if="customers.length === 0 && !loading">
+                        <td colspan="7" style="padding: 40px; text-align: center; color: #94a3b8; font-size: 14px;">No customers found</td>
+                    </tr>
+                    <tr v-if="loading">
+                        <td colspan="7" style="padding: 40px; text-align: center; color: #94a3b8; font-size: 14px;">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Pagination -->
+            <div v-if="pages > 1" style="display: flex; justify-content: space-between; align-items: center; padding: 16px; border-top: 1px solid #e2e8f0;">
+                <div style="font-size: 13px; color: #64748b;">
+                    Showing {{ ((page - 1) * 50) + 1 }}-{{ Math.min(page * 50, total) }} of {{ total.toLocaleString() }}
+                </div>
+                <div style="display: flex; gap: 4px;">
+                    <button class="page-btn" :disabled="page <= 1" @click="loadCustomers(page - 1)">&laquo; Prev</button>
+                    <button v-for="p in visiblePages" :key="p" class="page-btn" :class="{ active: p === page }" @click="loadCustomers(p)">{{ p }}</button>
+                    <button class="page-btn" :disabled="page >= pages" @click="loadCustomers(page + 1)">Next &raquo;</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_BASE = window.location.href.split('?')[0].replace(/customers\/?$/, '').replace(/\/$/, '');
+
+const { createApp } = Vue;
+createApp({
+    data() {
+        return {
+            currentUser: null,
+            loading: true,
+            customers: [],
+            total: 0,
+            page: 1,
+            pages: 0,
+            search: '',
+            statusFilter: '',
+            townshipFilter: '',
+            townships: [],
+            searchTimeout: null
+        };
+    },
+    computed: {
+        visiblePages() {
+            const range = [];
+            let start = Math.max(1, this.page - 2);
+            let end = Math.min(this.pages, this.page + 2);
+            if (end - start < 4) {
+                if (start === 1) end = Math.min(this.pages, 5);
+                else start = Math.max(1, end - 4);
+            }
+            for (let i = start; i <= end; i++) range.push(i);
+            return range;
+        }
+    },
+    methods: {
+        formatDate(d) {
+            if (!d) return '-';
+            const dt = new Date(d);
+            return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        },
+        isExpired(d) {
+            if (!d) return false;
+            return new Date(d) < new Date();
+        },
+        statusClass(name) {
+            if (!name) return '';
+            const n = name.toLowerCase();
+            if (n === 'active') return 'status-active';
+            if (n === 'suspended') return 'status-suspended';
+            if (n === 'expired') return 'status-expired';
+            if (n === 'terminated') return 'status-terminated';
+            return '';
+        },
+        openCustomer(id) {
+            window.location.href = './customer-detail?id=' + id;
+        },
+        debounceSearch() {
+            clearTimeout(this.searchTimeout);
+            this.searchTimeout = setTimeout(() => this.loadCustomers(1), 400);
+        },
+        clearFilters() {
+            this.search = '';
+            this.statusFilter = '';
+            this.townshipFilter = '';
+            this.loadCustomers(1);
+        },
+        async loadCustomers(pg) {
+            this.loading = true;
+            this.page = pg;
+            const params = new URLSearchParams({ page: pg, limit: 50 });
+            if (this.search) params.set('search', this.search);
+            if (this.statusFilter) params.set('status_id', this.statusFilter);
+            if (this.townshipFilter) params.set('township_id', this.townshipFilter);
+
+            try {
+                const r = await fetch(API_BASE + '/api/customers?' + params, { credentials: 'same-origin' });
+                if (r.ok) {
+                    const data = await r.json();
+                    this.customers = data.customers;
+                    this.total = data.total;
+                    this.pages = data.pages;
+                }
+            } catch (e) { console.error('Load error:', e); }
+            this.loading = false;
+        },
+        async loadTownships() {
+            try {
+                const r = await fetch(API_BASE + '/api/townships', { credentials: 'same-origin' });
+                if (r.ok) this.townships = await r.json();
+            } catch (e) {}
+        },
+        async checkAuth() {
+            try {
+                const r = await fetch(API_BASE + '/api/auth/me', { credentials: 'same-origin' });
+                if (!r.ok) { window.location.href = './login'; return; }
+                this.currentUser = await r.json();
+            } catch { window.location.href = './login'; }
+        },
+        async logout() {
+            await fetch(API_BASE + '/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+            window.location.href = './login';
+        }
+    },
+    async mounted() {
+        await this.checkAuth();
+        this.loadTownships();
+        this.loadCustomers(1);
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
