@@ -144,6 +144,8 @@ app.post('/api/auth/logout', (req, res) => {
 // Auth middleware
 function requireAuth(req, res, next) {
     if (req.path.startsWith('/api/auth/')) return next();
+    // Allow FOC bot relay with API key (no session needed)
+    if (req.path === '/radius/set-expiry' && req.headers['x-api-key']) return next();
     if (!req.session.user) return res.status(401).json({ error: 'Not authenticated' });
     next();
 }
@@ -1699,7 +1701,28 @@ app.post("/api/radius/activate", requireAdmin, async (req, res) => {
     } catch (err) { console.error("RADIUS activate error:", err); res.status(500).json({ error: "Failed" }); }
 });
 
+
+// RADIUS expiry update relay for FOC bot (SG cannot reach 10.0.10.42 directly)
+app.post("/api/radius/set-expiry", async (req, res) => {
+    const apiKey = req.headers["x-api-key"];
+    if (apiKey !== "TrueNET-Radius-2026") {
+        return res.status(403).json({ ok: false, error: "Invalid API key" });
+    }
+    const { username, expiration } = req.body;
+    if (!username || !expiration) {
+        return res.status(400).json({ ok: false, error: "Missing username or expiration" });
+    }
+    try {
+        const [result] = await pool.execute("UPDATE truenet_db.rm_users SET expiration = ? WHERE username = ?", [expiration, username]);
+        res.json({ ok: true, expiration, affected: result.affectedRows });
+    } catch (err) {
+        console.error("RADIUS set-expiry error:", err.message);
+        res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
 // ============ INCIDENT ROUTES ============
+
 app.get("/incidents", (req, res) => res.sendFile(path.join(__dirname, "public", "incidents.html")));
 app.get("/incident", (req, res) => res.sendFile(path.join(__dirname, "public", "incidents.html")));
 
